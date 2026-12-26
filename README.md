@@ -12,12 +12,12 @@ A team of AI agents that codes in batches, run by a program that uses no AI. You
 
 ## The problem and the idea
 
-A powerful coding assistant writes good code, but it spends its quota on everything: planning, writing, testing and fixing. Some free models can handle a small task, but they fail more often, run out of quota, and shouldn't be trusted when they say they're done.
+A powerful coding assistant writes good code, but it spends its quota on everything: planning, writing, testing and fixing. Smaller, cheaper models can handle a small task, but they fail more often and shouldn't be trusted when they say they're done.
 
 The idea is to split the roles, as on a building site:
 
-- The expensive model **only plans**.
-- Free models **write the code**, in small, well-described tasks.
+- The most capable model **only plans**.
+- Cheaper models **write the code**, in small, well-described tasks.
 - **A different model reviews** each task.
 - The one in charge is an **ordinary program** with fixed rules. It doesn't get tired, doesn't improvise and uses no tokens.
 
@@ -81,7 +81,7 @@ The same job was done with Claude Code alone and with the capataz, comparing how
 | Small: 5 commands | 108,233 | 110,599 | 102%, no savings |
 | Large: code reorganization and 3 features | 206,674 | 129,341 | 63%, saves 37% |
 
-In weighted tokens: input + 5 × output + 0.1 × cache read + 1.25 × cache write. **This is a single run per side**, so treat it as a hint, not as proof. Planning costs almost the same whatever the job, so the capataz only pays off when coding the job costs a good deal more than describing it. It is also slower: in one comparison it took about 25 minutes versus 5.
+In weighted tokens: input + 5 × output + 0.1 × cache read + 1.25 × cache write. The workers and reviewers were free models. **This is a single run per side**, so treat it as a hint, not as proof. Planning costs almost the same whatever the job, so the capataz only pays off when coding the job costs a good deal more than describing it. It is also slower: in one comparison it took about 25 minutes versus 5.
 
 ## Real installation
 
@@ -112,14 +112,20 @@ You need:
 
 In Spanish: [how to use it](docs/uso.md), [how to publish the office](docs/oficina.md) and [what the capataz writes and the monitor reads](monitor/docs/pizarra.md).
 
+## Models and responsibility
+
+The capataz comes with no models and no accounts. **You choose the providers, and you are responsible** for following their terms, for what they cost and for the code you send them.
+
+- **For real work, use paid models**, or ones whose terms clearly allow it. This matters most for client work and private code.
+- **The example settings use free models**, meant for trying it out with code you don't mind sharing. They may store what they receive, their quotas run out, and they change or disappear without notice.
+- **A backup should come from a different provider.** Backups keep a batch moving when a service fails or your quota runs out. Don't use several accounts or machines to get around one service's limits.
+- **The architecture was tested with free models**, on the author's own projects. The configurator lets you pick paid ones, but they have had little testing.
+
 ## Limits
 
-- **It depends on free third-party models.** Their quotas run out, and models change or disappear without notice.
-- **Those models may store what they receive.** Use it only with code that contains no keys or personal data.
-- Each service has its own terms of use. This is not meant for getting around limits with multiple accounts.
 - It only works for Python projects with pytest.
 - The reviewer is also a model and can be wrong. The final review is yours.
-- It comes with no support and no warranty.
+- It is experimental and comes with no support and no warranty.
 
 ## License and author
 

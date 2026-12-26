@@ -1,5 +1,9 @@
 # Cambios
 
+## 1.0.2
+
+- Los README explican quién responde por los modelos y recomiendan los de pago para trabajo real.
+
 ## 1.0.1
 
 - README en inglés, con sus imágenes traducidas; el español queda en `README.es.md`. La aplicación sigue en español.

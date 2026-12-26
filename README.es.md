@@ -10,12 +10,12 @@ Un equipo de agentes de IA que programa por lotes, dirigido por un programa que 
 
 ## El problema y la idea
 
-Un asistente de código potente programa bien, pero gasta su cuota en todo: planificar, escribir, probar y corregir. Hay modelos gratuitos que pueden escribir una tarea chica, pero fallan más, se quedan sin cupo y no conviene creerles cuando dicen que terminaron.
+Un asistente de código potente programa bien, pero gasta su cuota en todo: planificar, escribir, probar y corregir. Otros modelos, más chicos y baratos, pueden escribir una tarea pequeña, pero fallan más y no conviene creerles cuando dicen que terminaron.
 
 La idea es separar los papeles, como en una obra:
 
-- El modelo caro **solo planifica**.
-- Los gratuitos **programan** tareas pequeñas y bien descritas.
+- El modelo más capaz **solo planifica**.
+- Otros más baratos **programan** tareas pequeñas y bien descritas.
 - **Otro modelo distinto revisa** cada una.
 - El que dirige es un **programa común**, con reglas fijas. No se cansa, no improvisa y no gasta tokens.
 
@@ -79,7 +79,7 @@ Se hizo el mismo encargo con Claude Code solo y con el capataz, y se comparó la
 | Chico: 5 comandos | 108 233 | 110 599 | 102 %, no ahorra |
 | Grande: reorganizar el código y 3 funciones | 206 674 | 129 341 | 63 %, ahorra 37 % |
 
-En tokens ponderados: entrada + 5 × salida + 0,1 × caché leída + 1,25 × caché escrita. **Es una sola corrida por lado**, así que es una pista y no una prueba. Planificar cuesta casi lo mismo sea cual sea el encargo; por eso solo conviene cuando programarlo cuesta bastante más que describirlo. También es más lento: en una comparación tardó unos 25 minutos frente a 5.
+En tokens ponderados: entrada + 5 × salida + 0,1 × caché leída + 1,25 × caché escrita. Los que programaron y revisaron eran modelos gratuitos. **Es una sola corrida por lado**, así que es una pista y no una prueba. Planificar cuesta casi lo mismo sea cual sea el encargo; por eso solo conviene cuando programarlo cuesta bastante más que describirlo. También es más lento: en una comparación tardó unos 25 minutos frente a 5.
 
 ## Instalación real
 
@@ -110,14 +110,20 @@ Necesitas:
 
 Cómo se usa después: [docs/uso.md](docs/uso.md). Cómo publicar la oficina: [docs/oficina.md](docs/oficina.md). Qué escribe el capataz y lee el monitor: [monitor/docs/pizarra.md](monitor/docs/pizarra.md).
 
+## Modelos y responsabilidad
+
+El capataz no trae modelos ni cuentas. **Tú eliges los proveedores y tú respondes** por cumplir sus condiciones, por lo que cuestan y por el código que les envías.
+
+- **Para trabajo real, usa modelos de pago**, o unos cuyas condiciones lo permitan con claridad. Importa sobre todo con encargos de clientes y código privado.
+- **La configuración de ejemplo usa modelos gratuitos**, pensados para probar con código que no te importe compartir. Pueden guardar lo que reciben, sus cupos se agotan y cambian o desaparecen sin aviso.
+- **Un respaldo debe ser de otro proveedor.** Los respaldos sirven para que el lote siga cuando un servicio falla o se acaba tu cupo. No uses varias cuentas ni varias máquinas para saltarte los límites de un mismo servicio.
+- **La arquitectura se probó con modelos gratuitos**, en proyectos propios del autor. El configurador permite elegir de pago, pero están poco probados.
+
 ## Límites
 
-- **Depende de modelos gratuitos de terceros.** Sus cupos se agotan y los modelos cambian o desaparecen sin aviso.
-- **Esos modelos pueden guardar lo que reciben.** Úsalo solo con código sin claves ni datos personales.
-- Cada servicio tiene sus condiciones de uso. No está pensado para saltarse límites con varias cuentas.
 - Solo sirve para proyectos en Python con pytest.
 - El revisor también es un modelo y puede equivocarse. La última revisión es tuya.
-- No tiene soporte ni garantías.
+- Es experimental y no tiene soporte ni garantías.
 
 ## Licencia y autor
 
