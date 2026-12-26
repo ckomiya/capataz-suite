@@ -1,0 +1,3 @@
+# Lo único que el usuario capataz puede hacer como «worker»: su Python y las pruebas encerradas.
+# Lo instalan alta_worker.sh y alta_aislado.sh.
+capataz ALL=(worker) NOPASSWD: /srv/venv-worker/bin/python, /usr/local/bin/capataz-aislado

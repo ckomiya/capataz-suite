@@ -1,0 +1,152 @@
+# Datos inventados para las pruebas.
+[proyecto]
+nombre = "tienda-laptop"   # repo tienda-demo; nombre aparte para distinguirlo en el monitor
+etapa = "mvp"                 # mvp | crecimiento | mantenimiento
+criticidad = "prototipo"      # prototipo | critico
+prioridad = "cuota"           # cuota | rapidez
+cuota_max_lote = 200000       # tokens ponderados de Claude por lote
+proveedores_permitidos = ["opencode", "openrouter", "claude"]
+rama_principal = "main"
+hogar_control = "pi"          # máquina donde vive el capataz
+remoto = "git@github.com:alguien/tienda-demo.git"
+clon = "~/tienda-lote"        # copia del proyecto en la cuenta capataz
+clave_ssh_archivo = "~/.ssh/tienda_escritura"   # la ruta, nunca la llave
+
+[[maquina]]
+nombre = "pi"
+sistema = "linux"
+ram_gb = 16
+ram_libre_gb = 12
+disco_libre_gb = 40
+disponibilidad = "siempre"
+
+[[maquina]]
+nombre = "laptop"
+sistema = "windows"
+disponibilidad = "cuando el puente está abierto"
+
+[[agente]]
+nombre = "laptop-opencode-worker-deepseek"
+alias = "LEO"
+maquina = "laptop"
+herramienta = "opencode"
+roles = ["worker"]
+estado = "activo"
+api = "http://127.0.0.1:4098"
+api_archivos = "http://127.0.0.1:4100"
+clave_api_archivo = "~/.config/capataz/puente_clave"
+carpeta_trabajo = "~/.capataz-puente/carpeta-worker"   # en la laptop
+version_opencode = "1.19.6"
+modelo = "opencode/deepseek-v4.1-flash-free"
+
+[[agente]]
+nombre = "laptop-opencode-worker"
+alias = "LEO"
+maquina = "laptop"
+herramienta = "opencode"
+roles = ["worker"]
+estado = "activo"
+api = "http://127.0.0.1:4098"
+api_archivos = "http://127.0.0.1:4100"
+clave_api_archivo = "~/.config/capataz/puente_clave"
+carpeta_trabajo = "~/.capataz-puente/carpeta-worker"   # en la laptop
+version_opencode = "1.19.6"
+modelo = "opencode/mimo-v2.6-flash-free"
+
+[[agente]]
+nombre = "laptop-claude-worker"
+alias = "ELIAS"
+maquina = "laptop"
+herramienta = "claude"
+roles = ["worker"]
+estado = "activo"
+a_pedido = true
+api = "http://127.0.0.1:4100"
+api_archivos = "http://127.0.0.1:4100"
+clave_api_archivo = "~/.config/capataz/puente_clave"
+carpeta_trabajo = "~/.capataz-puente/carpeta-worker"
+modelo = "claude/sonnet"
+
+[[agente]]
+nombre = "pi-openrouter-revisor"   # el mismo servidor que pi-opencode-revisor, con un modelo de OpenRouter
+alias = "VERA"
+maquina = "pi"
+herramienta = "opencode"
+roles = ["revisor"]
+estado = "activo"
+api = "http://127.0.0.1:4097"
+clave_api_archivo = "~/.config/capataz/opencode_clave"   # la ruta, nunca la clave
+carpeta_trabajo = "/srv/revisor-trabajo"
+version_opencode = "1.19.6"
+modelo = "openrouter/particle-ai/particle-1:free"   # clave: scripts/pi/alta_openrouter.sh
+
+[[agente]]
+nombre = "pi-opencode-revisor-deepseek"
+alias = "VERA"
+maquina = "pi"
+herramienta = "opencode"
+roles = ["revisor"]
+estado = "activo"
+api = "http://127.0.0.1:4097"
+clave_api_archivo = "~/.config/capataz/opencode_clave"   # la ruta, nunca la clave
+carpeta_trabajo = "/srv/revisor-trabajo"
+version_opencode = "1.19.6"
+modelo = "opencode/deepseek-v4.1-flash-free"
+
+[[agente]]
+nombre = "pi-opencode-revisor"
+alias = "VERA"
+maquina = "pi"
+herramienta = "opencode"
+roles = ["revisor"]
+estado = "activo"
+api = "http://127.0.0.1:4097"
+clave_api_archivo = "~/.config/capataz/opencode_clave"   # la ruta, nunca la clave
+carpeta_trabajo = "/srv/revisor-trabajo"
+version_opencode = "1.19.6"
+modelo = "opencode/mimo-v2.6-flash-free"
+
+[[modelo]]
+id = "claude/sonnet"
+grupo_cupo = "claude-pro"
+gratuito = false
+aprobado = true
+roles = ["worker"]
+
+[[modelo]]
+id = "opencode/deepseek-v4.1-flash-free"
+grupo_cupo = "zen-gratis-1"
+gratuito = true
+aprobado = true
+roles = ["worker", "revisor"]
+
+[[modelo]]
+id = "opencode/mimo-v2.6-flash-free"
+grupo_cupo = "zen-gratis-2"
+gratuito = true
+aprobado = true
+roles = ["revisor", "worker"]
+
+[[modelo]]
+id = "opencode/subq-savant-1.4-free"
+grupo_cupo = "zen-gratis-2"
+gratuito = true
+aprobado = true
+roles = ["revisor", "worker"]
+
+[[modelo]]
+id = "openrouter/particle-ai/particle-1:free"
+grupo_cupo = "openrouter-gratis"
+gratuito = true
+aprobado = true
+roles = ["revisor"]
+
+[lider]                       # opcional; solo para mostrarlo en la pizarra
+herramienta = "claude-code"
+maquina = "laptop"
+sistema = "windows"
+
+[avisos]
+canal = "telegram"
+token_archivo = "~/.config/capataz/telegram_token"
+chat_id_archivo = "~/.config/capataz/telegram_chat_id"   # el número de tu chat con el bot; solo ese chat manda

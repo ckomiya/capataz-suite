@@ -1,0 +1,21 @@
+{
+ "lote": "L-000",
+ "rama": "lote-L-000",
+ "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "pausa": null,
+ "modelo_worker": 0,
+ "tareas": [
+  {
+   "id": "T1",
+   "estado": "aprobada",
+   "fallos": [],
+   "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "revision": "aprobado",
+   "segundos_worker": 80.0,
+   "segundos_revisor": 60.0,
+   "intentos": 1,
+   "modelo_worker": "opencode/modelo-a-free",
+   "sesion_worker": null
+  }
+ ]
+}

@@ -1,0 +1,57 @@
+{
+ "lote": "L-001",
+ "rama": "lote-L-001",
+ "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "pausa": {
+  "tarea": "T1",
+  "quien": "worker",
+  "motivo": "OpenCode avisó de un límite de cupo",
+  "evento": "pausa_por_cupo"
+ },
+ "modelo_worker": 0,
+ "tareas": [
+  {
+   "id": "T1",
+   "titulo": "Crear eventos",
+   "depende_de": [],
+   "estado": "en_curso",
+   "fallos": [],
+   "commit": null,
+   "revision": null,
+   "segundos_worker": 20.0,
+   "segundos_revisor": 0.0,
+   "tokens_worker": null,
+   "tokens_revisor": null,
+   "intentos": 1,
+   "modelo_worker": "opencode/modelo-a-free",
+   "sesion_worker": null
+  }
+ ],
+ "proyecto": "agenda-demo",
+ "agentes": [
+  {
+   "rol": "lider",
+   "nombre": "lider",
+   "herramienta": "claude-code",
+   "version": null,
+   "maquina": "laptop",
+   "sistema": "windows"
+  },
+  {
+   "rol": "worker",
+   "nombre": "pi-worker",
+   "herramienta": "opencode",
+   "version": "1.0.0",
+   "maquina": "pi",
+   "sistema": "linux"
+  },
+  {
+   "rol": "revisor",
+   "nombre": "pi-revisor",
+   "herramienta": "opencode",
+   "version": "1.0.0",
+   "maquina": "pi",
+   "sistema": "linux"
+  }
+ ]
+}

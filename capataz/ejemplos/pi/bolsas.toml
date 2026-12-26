@@ -1,0 +1,97 @@
+# Qué modelos gratuitos comparten cuota y qué hacen con lo que reciben. Lo lee la sección «Modelos» de la web.
+# Lo actualiza la skill /capataz-modelos (Claude Code). Sin claves. Lo que no se sabe, no se pone.
+revisado = 2026-12-25
+
+# Una bolsa por proveedor (lo que va antes de la primera «/» del modelo). Para sumar uno nuevo basta otra entrada.
+# seguridad: confirmado | documentado | dudoso.  gratis = true: todos sus modelos son del plan gratis.
+[[bolsa]]
+proveedor = "opencode"
+nombre = "OpenCode Zen"
+cuota = "Compartida por conexión a internet (IP), según reportes de usuarios. Sin cifra oficial."
+seguridad = "dudoso"
+fuente = "https://github.com/anomalyco/opencode/issues/60991"
+
+[[bolsa]]
+proveedor = "openrouter"
+nombre = "OpenRouter"
+cuota = "Una por cuenta para los «:free»: 20 pedidos por minuto y 50 al día (1000 con 10 USD comprados)."
+seguridad = "confirmado"
+fuente = "https://openrouter.ai/docs/api/reference/limits"
+
+[[bolsa]]
+proveedor = "kilo"
+nombre = "Kilo"
+cuota = "Compartida entre los gratuitos: por cuenta con sesión iniciada, por conexión (IP) sin ella. La página oficial actual no publica cifra."
+seguridad = "documentado"
+fuente = "https://kilo.ai/docs/gateway/usage-and-billing"
+
+[[bolsa]]
+proveedor = "google"
+nombre = "Google AI Studio"
+cuota = "Una por proyecto de Google. Las cifras de tu cuenta se ven en AI Studio; el día se renueva a medianoche del Pacífico."
+seguridad = "documentado"
+fuente = "https://aistudio.google.com/docs/rate-limits"
+privacidad = "En el plan gratis, Google usa lo que recibe para mejorar sus productos."
+
+[[bolsa]]
+proveedor = "llamacpp"
+nombre = "En la máquina"
+cuota = "Sin cuota: corre en la Pi."
+seguridad = "confirmado"
+privacidad = "No sale de la máquina."
+
+# Datos de un modelo. gratuito = true: es gratis aunque su nombre no termine en -free.
+# Si tiene cupo aparte del de su proveedor: bolsa = "un-nombre", y ahí mismo cuota, seguridad y fuente.
+[[modelo]]
+id = "opencode/big-pickle"
+gratuito = true
+privacidad = "Puede usar lo que recibe para mejorar el modelo."
+
+[[modelo]]
+id = "opencode/deepseek-v4.1-flash-free"
+privacidad = "Sin retención ni entrenamiento."
+
+[[modelo]]
+id = "opencode/mimo-v2.6-flash-free"
+privacidad = "Sin retención ni entrenamiento (regla general de Zen)."
+
+[[modelo]]
+id = "opencode/iceman-free"
+privacidad = "Guarda y usa lo que recibe para mejorar el modelo."
+
+[[modelo]]
+id = "opencode/nemotron-3.5-lightning-free"
+privacidad = "Solo para probar: se registra. No enviar datos personales ni confidenciales."
+
+[[modelo]]
+id = "opencode/nemotron-3.5-super-vl-free"
+privacidad = "Solo para probar: se registra. No enviar datos personales ni confidenciales."
+
+[[modelo]]
+id = "opencode/hy4-flash-free"
+privacidad = "Sin retención ni entrenamiento."
+
+[[modelo]]
+id = "opencode/jev-1.13-free"
+privacidad = "Sin retención ni entrenamiento (regla general de Zen)."
+
+[[modelo]]
+id = "opencode/muse-ember-1.1-free"
+privacidad = "No entrena con ello; lo guarda 30 días."
+
+[[modelo]]
+id = "opencode/tidepool-alpha-free"
+privacidad = "Guarda y usa lo que recibe para mejorar el modelo."
+
+[[modelo]]
+id = "opencode/flint-v1.1-free"
+privacidad = "Puede usar lo que recibe para mejorar el modelo; lo guarda 30 días."
+
+# Google tiene modelos gratis y de pago: se marca uno por uno.
+[[modelo]]
+id = "google/gemini-3.8-flash"
+gratuito = true
+
+[[modelo]]
+id = "google/gemini-3.5-flash-lite"
+gratuito = true

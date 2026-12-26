@@ -1,0 +1,20 @@
+# Datos inventados para las pruebas.
+[tiempos]
+worker_max_min = 30
+revisor_max_min = 20
+inactividad_max_min = 5
+
+[umbrales_aviso]
+cuota_vs_claude_solo = 0.70
+minutos_persona = 30
+defectos_a_main = 1
+
+[escalado]
+fallos_para_escalar = 2
+
+[cupo]
+frases = ["Free limit reached", "You've used today's free messages", "Free usage limit reached", "Free usage exceeded"]
+
+[worker]
+comandos_permitidos = ["capataz-aislado*"]
+usuario_pruebas = "worker"

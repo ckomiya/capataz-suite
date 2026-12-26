@@ -1,0 +1,8 @@
+# Permite que capataz-aislado (y el bwrap que lanza) cree el encierro de las pruebas en Ubuntu 24.04 o superior.
+# Lo instala alta_aislado.sh solo si el sistema tiene esa restricción. No afecta a otros programas.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile capataz-aislado /usr/local/bin/capataz-aislado flags=(unconfined) {
+  userns,
+}

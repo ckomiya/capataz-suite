@@ -1,0 +1,5 @@
+{"hora": "2026-01-15T15:00:00+00:00", "evento": "lote_iniciado", "lote": "L-001", "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+{"hora": "2026-01-15T15:00:01+00:00", "evento": "tarea_lanzada", "tarea": "T1", "intento": 1, "modelo": "opencode/modelo-a-free"}
+{"hora": "2026-01-15T15:00:01+00:00", "evento": "sesion_worker", "tarea": "T1", "sesion": "ses-T1-1"}
+{"hora": "2026-01-15T15:00:21+00:00", "evento": "worker_termino", "tarea": "T1", "estado": "limite_cupo", "segundos": 20.0, "modelo": "opencode/modelo-a-free", "tokens": null}
+{"hora": "2026-01-15T15:00:21+00:00", "evento": "pausa_por_cupo", "tarea": "T1", "quien": "worker"}

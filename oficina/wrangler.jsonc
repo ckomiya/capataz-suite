@@ -1,0 +1,13 @@
+// Publicación de PERLA en Cloudflare. La clave de envío NO va aquí: es un secreto (CLAVE_ENVIO) puesto en el panel.
+// Antes de publicar, cambia oficina.example.com por tu dominio y www.example.com por la web que la incrusta.
+{
+  "name": "perla",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "routes": [{ "pattern": "oficina.example.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": true },
+  "kv_namespaces": [{ "binding": "ESTADO" }],
+  "vars": { "INCRUSTAR": "https://www.example.com" }
+}

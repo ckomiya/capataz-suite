@@ -1,0 +1,24 @@
+{
+ "lote": "L-001",
+ "anotaciones": [
+  {
+   "tipo": "pedido",
+   "sesiones": [
+    "sesion-inventada"
+   ],
+   "ponderado": 120000,
+   "sin_cache": 45000,
+   "tokens": {
+    "input_tokens": 10,
+    "output_tokens": 9000,
+    "cache_read_input_tokens": 300000,
+    "cache_creation_input_tokens": 36000
+   },
+   "modelos": [
+    "claude-modelo"
+   ],
+   "inicio": "2026-01-15T14:30:00Z",
+   "fin": "2026-01-15T14:32:00Z"
+  }
+ ]
+}

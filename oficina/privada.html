@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oficina de Agentes: ZAFIRO</title>
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<main>
+<header><h1>Oficina de Agentes</h1><p><time id="fecha"></time>, <span id="reloj"></span></p></header>
+<dl><div><dt>Programadores:</dt><dd id="programadores"></dd></div><div><dt>QA:</dt><dd id="qa"></dd></div><div><dt>Tareas aprobadas hoy:</dt><dd id="aprobadas"></dd></div></dl>
+<p id="error" class="nota" role="status" hidden></p>
+<canvas id="oficina" role="img" aria-label="Oficina pixelada vista desde arriba. Las fichas de abajo dicen qué hace cada persona."></canvas>
+<div class="barra"><button type="button" id="siempre" aria-pressed="true">Mostrar tareas en la escena</button><a href="/">Abrir el monitor</a></div>
+<p id="fuera" class="nota" hidden></p>
+<ul id="lista" class="fichas"></ul>
+</main>
+<script type="module" src="js/principal-privada.js"></script>
+</body>
+</html>

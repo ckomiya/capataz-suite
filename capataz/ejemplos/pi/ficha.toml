@@ -1,0 +1,99 @@
+# Ficha de ejemplo: un proyecto y los agentes que lo atienden. Cópiala a «fichas/ficha.toml» y cambia [proyecto]; ahí
+# las actualizaciones no la tocan. Para más proyectos, una ficha por cada uno: «fichas/ficha-NOMBRE.toml».
+[proyecto]
+nombre = "tienda-demo"
+etapa = "mvp"                 # mvp | crecimiento | mantenimiento
+criticidad = "prototipo"      # prototipo | critico
+prioridad = "cuota"           # cuota | rapidez
+cuota_max_lote = 200000       # tokens ponderados de Claude por lote
+proveedores_permitidos = ["opencode"]
+rama_principal = "main"
+hogar_control = "pi"          # máquina donde vive el capataz
+remoto = "git@github.com:alguien/tienda-demo.git"
+clon = "~/tienda-demo-lote"   # copia del proyecto en la cuenta capataz
+clave_ssh_archivo = "~/.ssh/tienda_demo_escritura"   # la ruta, nunca la llave
+
+[[maquina]]
+nombre = "pi"
+sistema = "linux"
+disponibilidad = "siempre"
+
+# El orden de los agentes es el orden de preferencia de cada rol: si uno se queda sin cupo, mudo o sin respuesta,
+# sigue el siguiente. Dos entradas con la misma «api» son el mismo servidor con otro modelo.
+# Los modelos gratuitos pueden registrar lo que reciben: nada de claves ni datos personales.
+[[agente]]
+nombre = "pi-opencode-worker"
+alias = "BRUNO"
+maquina = "pi"
+herramienta = "opencode"
+roles = ["worker"]
+estado = "activo"
+api = "http://127.0.0.1:4096"
+clave_api_archivo = "~/.config/capataz/opencode_clave_worker"   # la ruta, nunca la clave
+carpeta_trabajo = "/srv/trabajo-worker"
+version_opencode = "1.19.6"
+modelo = "opencode/deepseek-v4.1-flash-free"
+
+[[agente]]
+nombre = "pi-opencode-worker-respaldo"
+alias = "BRUNO"
+maquina = "pi"
+herramienta = "opencode"
+roles = ["worker"]
+estado = "activo"
+api = "http://127.0.0.1:4096"
+clave_api_archivo = "~/.config/capataz/opencode_clave_worker"   # la ruta, nunca la clave
+carpeta_trabajo = "/srv/trabajo-worker"
+version_opencode = "1.19.6"
+modelo = "opencode/mimo-v2.6-flash-free"
+
+[[agente]]
+nombre = "pi-opencode-revisor"
+alias = "VERA"
+maquina = "pi"
+herramienta = "opencode"
+roles = ["revisor"]
+estado = "activo"
+api = "http://127.0.0.1:4097"
+clave_api_archivo = "~/.config/capataz/opencode_clave"   # la ruta, nunca la clave
+carpeta_trabajo = "/srv/revisor-trabajo"
+version_opencode = "1.19.6"
+modelo = "opencode/mimo-v2.6-flash-free"
+
+[[agente]]
+nombre = "pi-opencode-revisor-respaldo"
+alias = "VERA"
+maquina = "pi"
+herramienta = "opencode"
+roles = ["revisor"]
+estado = "activo"
+api = "http://127.0.0.1:4097"
+clave_api_archivo = "~/.config/capataz/opencode_clave"   # la ruta, nunca la clave
+carpeta_trabajo = "/srv/revisor-trabajo"
+version_opencode = "1.19.6"
+modelo = "opencode/deepseek-v4.1-flash-free"
+
+[[modelo]]
+id = "opencode/deepseek-v4.1-flash-free"
+grupo_cupo = "zen-gratis-1"
+gratuito = true
+aprobado = true
+roles = ["worker", "revisor"]
+
+[[modelo]]
+id = "opencode/mimo-v2.6-flash-free"
+grupo_cupo = "zen-gratis-2"
+gratuito = true
+aprobado = true
+roles = ["worker", "revisor"]
+
+[lider]                       # opcional; solo para mostrarlo en la pizarra
+herramienta = "claude-code"
+maquina = "pi"
+sistema = "linux"
+
+[avisos]
+canal = "archivo"             # sin Telegram no hay avisos ni preguntas: un lote en pausa se reanuda en el configurador
+# canal = "telegram"
+# token_archivo = "~/.config/capataz/telegram_token"
+# chat_id_archivo = "~/.config/capataz/telegram_chat_id"   # solo ese chat manda

@@ -1,0 +1,16 @@
+{"hora": "2026-01-15T15:00:00+00:00", "evento": "lote_iniciado", "lote": "L-001", "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+{"hora": "2026-01-15T15:00:01+00:00", "evento": "tarea_lanzada", "tarea": "T1", "intento": 1, "modelo": "opencode/modelo-a-free"}
+{"hora": "2026-01-15T15:00:01+00:00", "evento": "sesion_worker", "tarea": "T1", "sesion": "ses-T1-1"}
+{"hora": "2026-01-15T15:01:21+00:00", "evento": "worker_termino", "tarea": "T1", "estado": "terminada", "segundos": 80.0, "modelo": "opencode/modelo-a-free", "tokens": {"entrada": 5000, "salida": 900, "razonamiento": 0, "cache_lectura": 20000, "cache_escritura": 0}}
+{"hora": "2026-01-15T15:01:21+00:00", "evento": "cambios_recogidos", "tarea": "T1", "archivos": ["app/uno.py", "tests/test_uno.py"], "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
+{"hora": "2026-01-15T15:01:21+00:00", "evento": "compuerta_iniciada", "tarea": "T1"}
+{"hora": "2026-01-15T15:01:31+00:00", "evento": "revisor_lanzado", "tarea": "T1", "modelo": "opencode/modelo-b-free"}
+{"hora": "2026-01-15T15:02:31+00:00", "evento": "revision", "tarea": "T1", "decision": "aprobado", "motivo": "", "intentos_revisor": 1, "segundos": 60.0, "tokens": null}
+{"hora": "2026-01-15T15:02:31+00:00", "evento": "tarea_aprobada", "tarea": "T1", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}
+{"hora": "2026-01-15T15:02:32+00:00", "evento": "tarea_lanzada", "tarea": "T2", "intento": 1, "modelo": "opencode/modelo-a-free"}
+{"hora": "2026-01-15T15:02:32+00:00", "evento": "sesion_worker", "tarea": "T2", "sesion": "ses-T2-1"}
+{"hora": "2026-01-15T15:03:52+00:00", "evento": "worker_termino", "tarea": "T2", "estado": "terminada", "segundos": 80.0, "modelo": "opencode/modelo-a-free", "tokens": {"entrada": 4000, "salida": 300, "razonamiento": 0, "cache_lectura": 0, "cache_escritura": 0}}
+{"hora": "2026-01-15T15:03:52+00:00", "evento": "cambios_recogidos", "tarea": "T2", "archivos": ["app/uno.py", "tests/test_uno.py"], "commit": "cccccccccccccccccccccccccccccccccccccccc"}
+{"hora": "2026-01-15T15:03:52+00:00", "evento": "compuerta_iniciada", "tarea": "T2"}
+{"hora": "2026-01-15T15:04:02+00:00", "evento": "revisor_lanzado", "tarea": "T2", "modelo": "opencode/modelo-b-free"}
+{"hora": "2026-01-15T15:0

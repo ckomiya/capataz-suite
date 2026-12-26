@@ -1,0 +1,100 @@
+{
+ "lote": "L-001",
+ "rama": "lote-L-001",
+ "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "pausa": null,
+ "modelo_worker": 0,
+ "tareas": [
+  {
+   "id": "T1",
+   "titulo": "Guardar productos",
+   "depende_de": [],
+   "estado": "aprobada",
+   "fallos": [],
+   "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "revision": "aprobado",
+   "segundos_worker": 80.0,
+   "segundos_revisor": 60.0,
+   "tokens_worker": {
+    "entrada": 5000,
+    "salida": 900,
+    "razonamiento": 0,
+    "cache_lectura": 20000,
+    "cache_escritura": 0
+   },
+   "tokens_revisor": null,
+   "intentos": 1,
+   "modelo_worker": "opencode/modelo-a-free",
+   "sesion_worker": null
+  },
+  {
+   "id": "T2",
+   "titulo": "Buscar <b>productos</b> & precios",
+   "depende_de": [
+    "T1"
+   ],
+   "estado": "en_curso",
+   "fallos": [],
+   "commit": null,
+   "revision": null,
+   "segundos_worker": 80.0,
+   "segundos_revisor": 0.0,
+   "tokens_worker": {
+    "entrada": 4000,
+    "salida": 300,
+    "razonamiento": 0,
+    "cache_lectura": 0,
+    "cache_escritura": 0
+   },
+   "tokens_revisor": null,
+   "intentos": 1,
+   "modelo_worker": "opencode/modelo-a-free",
+   "sesion_worker": null
+  },
+  {
+   "id": "T3",
+   "titulo": "Exportar lista",
+   "depende_de": [
+    "T2"
+   ],
+   "estado": "pendiente",
+   "fallos": [],
+   "commit": null,
+   "revision": null,
+   "segundos_worker": 0.0,
+   "segundos_revisor": 0.0,
+   "tokens_worker": null,
+   "tokens_revisor": null,
+   "intentos": 0,
+   "modelo_worker": null,
+   "sesion_worker": null
+  }
+ ],
+ "proyecto": "tienda-demo",
+ "agentes": [
+  {
+   "rol": "lider",
+   "nombre": "lider",
+   "herramienta": "claude-code",
+   "version": null,
+   "maquina": "laptop",
+   "sistema": "windows"
+  },
+  {
+   "rol": "worker",
+   "nombre": "pi-worker",
+   "herramienta": "opencode",
+   "version": "1.0.0",
+   "maquina": "pi",
+   "sistema": "linux"
+  },
+  {
+   "rol": "revisor",
+   "nombre": "pi-revisor",
+   "herramienta": "opencode",
+   "version": "1.0.0",
+   "maquina": "pi",
+   "sistema": "linux"
+  }
+ ]
+}

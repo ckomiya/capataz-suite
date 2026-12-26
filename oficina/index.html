@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oficina de Agentes: PERLA de prueba</title>
+<meta name="claude:search" content="Oficina animada en pixel art de 16 bits donde ocho agentes de software trabajan sentados, descansan o duermen según la hora. Botones para cambiar la situación, el día o la noche; al señalar a alguien dice quién es, qué programa usa y en qué proyecto ficticio trabaja. Demostración con datos inventados.">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<main>
+<header><h1>Oficina de Agentes</h1><p id="cuando"></p></header>
+<dl><div><dt>Programadores:</dt><dd id="programadores"></dd></div><div><dt>QA:</dt><dd id="qa"></dd></div></dl>
+<canvas id="oficina" role="img" aria-label="Oficina pixelada vista desde arriba, con ocho agentes de software que trabajan o descansan."></canvas>
+<div class="mandos">
+<p>Mandos de prueba. No existen en la página pública, que termina en la imagen.</p>
+<div><strong>Situación</strong><span id="situaciones"></span></div>
+<div><strong>Hora</strong><button type="button" data-grupo="hora" data-valor="actual">La actual</button><button type="button" data-grupo="hora" data-valor="dia">Día</button><button type="button" data-grupo="hora" data-valor="noche">Noche</button></div>
+</div>
+<footer>Nombres, proyectos y actividad inventados.</footer>
+</main>
+<script type="module" src="js/principal.js"></script>
+</body>
+</html>

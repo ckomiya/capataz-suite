@@ -1,0 +1,1609 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitor del capataz</title>
+<style>
+:root {
+  --fondo: #f5f5f2;
+  --tarjeta: #ffffff;
+  --texto: #1d1d1b;
+  --suave: #5d5d58;
+  --borde: #d9d9d2;
+  --acento: #1f5fbf;
+  --aviso: #7a4300;
+  --aviso-fondo: #fff2cc;
+  --marca: #a32116;
+  --marca-fondo: #fbe5e2;
+  --principal: #dce9ff;
+  --principal-revisor: #dcf2e0;
+}
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+  --fondo: #15151a;
+  --tarjeta: #1f1f25;
+  --texto: #ececf1;
+  --suave: #a8a8b2;
+  --borde: #3a3a43;
+  --acento: #84aefc;
+  --aviso: #ffd47e;
+  --aviso-fondo: #3a2f12;
+  --marca: #ffa198;
+  --marca-fondo: #3d1d19;
+  --principal: #223457;
+  --principal-revisor: #1f3d2a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    color-scheme: dark;
+    --fondo: #15151a;
+    --tarjeta: #1f1f25;
+    --texto: #ececf1;
+    --suave: #a8a8b2;
+    --borde: #3a3a43;
+    --acento: #84aefc;
+    --aviso: #ffd47e;
+    --aviso-fondo: #3a2f12;
+    --marca: #ffa198;
+    --marca-fondo: #3d1d19;
+    --principal: #223457;
+    --principal-revisor: #1f3d2a;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 1rem;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.45;
+}
+h1 { font-size: 1.35rem; margin: 0 0 .2rem; }
+h2 { font-size: 1.1rem; margin: 0 0 .7rem; }
+h3 { font-size: .85rem; margin: 1rem 0 .4rem; color: var(--suave); text-transform: uppercase; letter-spacing: .04em; }
+p { margin: .25rem 0; }
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem 1rem;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.selector { display: flex; flex-direction: column; gap: .2rem; font-size: .85rem; color: var(--suave); max-width: 100%; }
+.temas { display: flex; flex-wrap: wrap; gap: .3rem; }
+.temas button {
+  font: inherit;
+  font-size: .85rem;
+  color: var(--texto);
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: .4rem;
+  padding: .35rem .6rem;
+  cursor: pointer;
+}
+.temas button[aria-pressed="true"] {
+  background: var(--principal);
+  border-color: var(--acento);
+  font-weight: 700;
+}
+select {
+  font: inherit;
+  color: var(--texto);
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: .4rem;
+  padding: .35rem .5rem;
+  max-width: 100%;
+}
+.aviso {
+  border: 1px solid var(--aviso);
+  background: var(--aviso-fondo);
+  color: var(--aviso);
+  border-radius: .5rem;
+  padding: .6rem .8rem;
+  margin-bottom: 1rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+main, .detalle { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.tarjeta {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: .6rem;
+  padding: .9rem 1rem;
+}
+.suave { color: var(--suave); }
+.posta-de { font-size: clamp(1.6rem, 6vw, 2.6rem); font-weight: 700; margin: .1rem 0 .6rem; }
+.datos { display: grid; gap: .35rem; margin: 0; }
+.datos > div { display: flex; flex-wrap: wrap; gap: .2rem .6rem; }
+.datos dt { color: var(--suave); min-width: 7rem; }
+.datos dd { margin: 0; font-weight: 600; }
+#posta-haciendo, #posta-pasos { min-width: 0; overflow-wrap: anywhere; }
+.que-hacer { margin-top: .7rem; font-weight: 600; }
+.marca {
+  display: inline-block;
+  margin-top: .7rem;
+  padding: .25rem .55rem;
+  border-radius: 999px;
+  background: var(--marca-fondo);
+  color: var(--marca);
+  font-weight: 700;
+}
+.tabla-envoltura { overflow-x: auto; max-width: 100%; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th, td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid var(--borde); vertical-align: top; }
+th { color: var(--suave); font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+.celda-tokens { white-space: pre-line; }
+.celda-tarea { min-width: 9rem; word-break: break-word; }
+#rendimiento { min-width: 0; }
+.rendimiento-modelo { font-weight: 600; overflow-wrap: anywhere; }
+.rendimiento-agentes { font-size: .8rem; overflow-wrap: anywhere; }
+details summary { cursor: pointer; color: var(--acento); }
+.avance { margin: 0 0 .8rem; }
+.avance-texto { font-weight: 700; }
+.avance-tareas { display: flex; flex-wrap: wrap; gap: .35rem; list-style: none; margin: .35rem 0 0; padding: 0; }
+.avance-tarea { border: 1px solid var(--borde); border-radius: 999px; padding: .15rem .6rem; font-size: .85rem; white-space: nowrap; }
+.avance-aprobada { background: var(--principal-revisor); }
+.posta-de.terminado { display: inline-block; background: var(--principal-revisor); border-radius: .6rem; padding: .1rem .8rem; }
+.posta-de.con-pendientes { display: inline-block; background: var(--aviso-fondo); color: var(--aviso); border-radius: .6rem; padding: .1rem .8rem; }
+.avance-en_curso, .avance-aprobada_sin_integrar { background: var(--principal); border: 2px solid var(--acento); font-weight: 700; }
+.avance-escalada, .avance-bloqueada { background: var(--marca-fondo); color: var(--marca); font-weight: 700; }
+details ul { margin: .3rem 0 0; padding-left: 1.1rem; }
+.historia { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.historia li { display: flex; flex-wrap: wrap; gap: .2rem .7rem; padding-bottom: .35rem; border-bottom: 1px solid var(--borde); }
+.historia li:last-child { border-bottom: 0; padding-bottom: 0; }
+.historia-hora { color: var(--suave); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.historia-frase { flex: 1 1 16rem; }
+.relevos-equipo + .relevos-equipo { margin-top: .9rem; padding-top: .9rem; border-top: 1px solid var(--borde); }
+.relevos-equipo h3 { margin-top: 0; }
+.lista-relevos { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.relevo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .25rem .55rem;
+  min-width: 0;
+  padding: .45rem .55rem;
+  border: 1px solid transparent;
+  border-radius: .45rem;
+}
+.relevo-numero { color: var(--suave); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.relevo-nombre { font-weight: 700; overflow-wrap: anywhere; }
+.relevo-modelo { color: var(--suave); overflow-wrap: anywhere; min-width: 0; }
+.relevo-marca {
+  padding: .1rem .45rem;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  font-size: .78rem;
+  font-weight: 700;
+}
+.relevo-detalle { flex: 1 1 100%; color: var(--suave); font-size: .85rem; overflow-wrap: anywhere; }
+.relevo-en_uso { background: var(--principal); border: 2px solid var(--acento); }
+.relevo-en_uso .relevo-marca { background: var(--acento); border-color: var(--acento); color: var(--fondo); }
+.relevo-sigue { border: 1px dotted var(--acento); }
+.relevo-fuera { opacity: .68; }
+.relevo-fuera .relevo-marca { border-style: dotted; }
+.relevo-pedido { color: var(--suave); }
+.relevo-pedido .relevo-marca { border-style: dotted; color: var(--suave); font-weight: 400; }
+[hidden] { display: none !important; }
+@media (max-width: 640px) {
+  thead { display: none; }
+  table, tbody, tr, td { display: block; width: 100%; }
+  tr { padding: .5rem 0; border-bottom: 1px solid var(--borde); }
+  tbody tr:last-child { border-bottom: 0; }
+  td { display: flex; gap: .6rem; padding: .15rem 0; border-bottom: 0; overflow-wrap: anywhere; }
+  td::before { content: attr(data-etiqueta); flex: 0 0 7rem; color: var(--suave); font-size: .8rem; }
+  td[colspan]::before { content: none; }
+  td > * { min-width: 0; }
+  #ahora .ahora-maquinas { grid-template-columns: minmax(0, 1fr); }
+}
+#ahora { min-width: 0; }
+.ahora-maquinas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: .75rem;
+}
+.ahora-bloque {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .15rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+  font: inherit;
+  color: var(--texto);
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: .5rem;
+  padding: .6rem .7rem;
+}
+button.ahora-bloque { cursor: pointer; }
+.ahora-maquina { font-weight: 700; }
+.ahora-lote { color: var(--suave); font-size: .9rem; }
+.ahora-estado { font-weight: 600; }
+.ahora-ultimo { color: var(--suave); font-size: .85rem; }
+.ahora-avance { color: var(--suave); font-size: .85rem; }
+#ahora h3 { margin: .9rem 0 .2rem; font-size: 1rem; }
+.filas { list-style: none; margin: 0; padding: 0; }
+.fila { border-top: 1px solid var(--borde); }
+.fila > * { display: flex; align-items: center; gap: .75rem; width: 100%; padding: .5rem 0; }
+.fila button { font: inherit; color: var(--texto); background: none; border: 0; text-align: left; cursor: pointer; }
+.fila-datos { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.fila-datos b, .fila-datos span { display: block; }
+.fila-datos span { color: var(--suave); font-size: .85rem; }
+.estado { flex: none; padding: .15rem .6rem; border-radius: 999px; font-size: .8rem; font-weight: 700; }
+.estado-activo { background: var(--principal); }
+.estado-libre { background: var(--principal-revisor); }
+.estado-aviso { background: var(--aviso-fondo); color: var(--aviso); }
+</style>
+</head>
+<body>
+<header class="cabecera">
+  <div>
+    <h1>Monitor del capataz</h1>
+    <p id="lote-actual" class="suave">sin datos</p>
+  </div>
+  <div class="temas" role="group" aria-label="Tema">
+    <button type="button" data-opcion-tema="auto" aria-pressed="true">Auto</button>
+    <button type="button" data-opcion-tema="claro" aria-pressed="false">Claro</button>
+    <button type="button" data-opcion-tema="oscuro" aria-pressed="false">Oscuro</button>
+  </div>
+  <label class="selector">
+    <span>Lote</span>
+    <select id="selector-lote"></select>
+  </label>
+</header>
+
+<div id="aviso-conexion" class="aviso" role="status" hidden>Sin conexión con el monitor, reintentando…</div>
+
+<main>
+  <section id="aviso-ilegible" class="aviso" hidden>Lote ilegible: no se pudo leer la pizarra.</section>
+
+  <section id="ahora" class="tarjeta">
+    <h2>Ahora</h2>
+    <div id="ahora-maquinas" class="ahora-maquinas"></div>
+    <div id="ahora-equipos" hidden>
+      <h3>Workers</h3>
+      <ul id="ahora-workers" class="filas"></ul>
+      <h3>Revisores</h3>
+      <ul id="ahora-revisores" class="filas"></ul>
+      <h3>Workers por proyecto</h3>
+      <ul id="ahora-proyectos" class="filas"></ul>
+    </div>
+  </section>
+
+  <div id="detalle-lote" class="detalle">
+    <section class="tarjeta">
+      <h2 id="posta-titulo">La posta la tiene…</h2>
+      <p id="posta-de" class="posta-de">sin datos</p>
+      <div class="avance">
+        <p id="avance-texto" class="avance-texto">Avance: sin datos</p>
+        <ul id="avance-tareas" class="avance-tareas"></ul>
+      </div>
+      <dl class="datos">
+        <div><dt>Proyecto</dt><dd id="posta-proyecto">sin datos</dd></div>
+        <div><dt>Tarea</dt><dd id="posta-tarea">sin datos</dd></div>
+        <div id="fila-haciendo" hidden><dt>Haciendo</dt><dd id="posta-haciendo"></dd></div>
+        <div id="fila-pasos" hidden><dt>Actividad</dt><dd id="posta-pasos"></dd></div>
+        <div id="fila-nombre"><dt id="posta-nombre-etiqueta">Nombre</dt><dd id="posta-nombre">sin datos</dd></div>
+        <div id="fila-herramienta"><dt>Agente</dt><dd id="posta-herramienta">sin datos</dd></div>
+        <div id="fila-maquina"><dt>Máquina</dt><dd id="posta-maquina">sin datos</dd></div>
+        <div><dt>Modelo</dt><dd id="posta-modelo">sin datos</dd></div>
+        <div id="fila-reintento" hidden><dt>Reintenta</dt><dd id="posta-reintento"></dd></div>
+        <div id="fila-transcurrido"><dt>Desde hace</dt><dd id="posta-transcurrido">sin datos</dd></div>
+      </dl>
+      <p id="posta-que-hacer" class="que-hacer" hidden></p>
+      <p id="posta-respuesta" hidden></p>
+      <p id="posta-sin-senales" class="marca" hidden></p>
+    </section>
+
+    <div id="aviso-relevos" class="aviso" role="status" hidden></div>
+
+    <section class="tarjeta">
+      <h2>Relevos</h2>
+      <div id="relevos"></div>
+    </section>
+
+    <section id="revisores-capataz" class="tarjeta" hidden>
+      <h2>Revisores del capataz</h2>
+      <ul id="revisores-del-lote" class="filas"></ul>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Agentes</h2>
+      <details>
+        <summary>Ver todos los datos</summary>
+        <div class="tabla-envoltura">
+          <table>
+            <thead>
+              <tr><th>Rol</th><th>Nombre</th><th>En uso</th><th>Herramienta</th><th>Versión</th><th>Modelo</th><th>Máquina</th><th>Sistema</th></tr>
+            </thead>
+            <tbody id="tabla-agentes"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Tareas</h2>
+      <div class="tabla-envoltura">
+        <table>
+          <thead>
+            <tr><th>Tarea</th><th>Estado</th><th>Intentos</th><th>Tiempos</th><th>Tokens</th><th>Motivos de rechazo</th></tr>
+          </thead>
+          <tbody id="tabla-tareas"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Consumo</h2>
+      <h3>Por agente</h3>
+      <div class="tabla-envoltura">
+        <table>
+          <thead>
+            <tr><th>Agente</th><th>Entrada</th><th>Salida</th><th>Razonamiento</th><th>Caché lectura</th><th>Caché escritura</th><th>Nota</th></tr>
+          </thead>
+          <tbody id="tabla-consumo-agentes"></tbody>
+        </table>
+      </div>
+      <h3>Por lote</h3>
+      <div class="tabla-envoltura">
+        <table>
+          <thead>
+            <tr><th>Total</th><th>Entrada</th><th>Salida</th><th>Razonamiento</th><th>Caché lectura</th><th>Caché escritura</th><th>Nota</th></tr>
+          </thead>
+          <tbody id="tabla-consumo-lote"></tbody>
+        </table>
+      </div>
+      <ul id="consumo-motivos" class="suave"></ul>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Historia</h2>
+      <ol id="lista-historia" class="historia"></ol>
+    </section>
+  </div>
+
+  <section id="rendimiento" class="tarjeta">
+    <h2>Rendimiento</h2>
+    <p id="rendimiento-lotes" class="suave">Sumado de sin datos lotes guardados</p>
+    <h3>Como worker</h3>
+    <div class="tabla-envoltura">
+      <table>
+        <thead>
+          <tr><th>Modelo</th><th>Usos</th><th>Tareas</th><th>Aprobadas a la primera</th><th>Aprobadas</th><th>Sin respuesta</th><th>Sin cupo</th><th>Tiempo medio</th><th>Tokens (entrada / salida)</th></tr>
+        </thead>
+        <tbody id="tabla-rendimiento-worker"><tr><td colspan="9">sin datos</td></tr></tbody>
+      </table>
+    </div>
+    <h3>Como revisor</h3>
+    <div class="tabla-envoltura">
+      <table>
+        <thead>
+          <tr><th>Modelo</th><th>Usos</th><th>Tareas</th><th>Aprobó</th><th>Pidió revisar</th><th>Sin respuesta</th><th>Sin cupo</th><th>Tiempo medio</th><th>Tokens (entrada / salida)</th></tr>
+        </thead>
+        <tbody id="tabla-rendimiento-revisor"><tr><td colspan="9">sin datos</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var SIN_DATOS = "sin datos";
+  var CAMPOS_TOKENS = ["entrada", "salida", "razonamiento", "cache_lectura", "cache_escritura"];
+  var NOMBRES_POSTA = {
+    worker: "el worker",
+    revisor: "el revisor",
+    compuerta: "la compuerta",
+    capataz: "el capataz",
+    persona: "Tú",
+    nadie: "nadie"
+  };
+  var MARCAS_RELEVO = {
+    en_uso: "En uso",
+    sigue: "Sigue",
+    fuera: "Fuera",
+    espera: "En espera",
+    pedido: "a pedido"
+  };
+  var CLASES_RELEVO = {
+    en_uso: "relevo-en_uso",
+    sigue: "relevo-sigue",
+    fuera: "relevo-fuera",
+    pedido: "relevo-pedido"
+  };
+
+  var enMarcha = false;
+  var desdePosta = null;
+  var loteElegido = null;
+  var opcionesLote = new Map();
+  var filasTareas = new Map();
+  var filasHistoria = [];
+
+  function porId(id) {
+    return document.getElementById(id);
+  }
+
+  // Nombre visible de cada máquina; los datos conservan el nombre corto.
+  var NOMBRES_MAQUINA = { pi: "Raspberry Pi", laptop: "Laptop" };
+
+  function maquinaTexto(valor) {
+    return Object.prototype.hasOwnProperty.call(NOMBRES_MAQUINA, valor) ? NOMBRES_MAQUINA[valor] : texto(valor);
+  }
+
+  function texto(valor) {
+    if (valor === null || valor === undefined) return SIN_DATOS;
+    return String(valor);
+  }
+
+  function esNumero(valor) {
+    return typeof valor === "number" && isFinite(valor);
+  }
+
+  function numero(valor) {
+    if (!esNumero(valor)) return SIN_DATOS;
+    return valor.toLocaleString();
+  }
+
+  function dos(valor) {
+    return String(valor).padStart(2, "0");
+  }
+
+  function hora(valor) {
+    if (typeof valor !== "string" || !valor) return SIN_DATOS;
+    var fecha = new Date(valor);
+    if (isNaN(fecha.getTime())) return SIN_DATOS;
+    return fecha.toLocaleString();
+  }
+
+  function horaReintento(valor) {
+    var fecha = new Date(valor);
+    if (isNaN(fecha.getTime())) return SIN_DATOS;
+    var corta = fecha.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    if (fecha.toDateString() !== new Date().toDateString()) corta = fecha.toLocaleDateString() + " " + corta;
+    return "hacia las " + corta;
+  }
+
+  function duracion(segundos) {
+    if (!esNumero(segundos) || segundos < 0) return SIN_DATOS;
+    var total = Math.round(segundos);
+    var horas = Math.floor(total / 3600);
+    var minutos = Math.floor((total % 3600) / 60);
+    var resto = total % 60;
+    if (horas > 0) return horas + " h " + dos(minutos) + " min " + dos(resto) + " s";
+    if (minutos > 0) return minutos + " min " + dos(resto) + " s";
+    return resto + " s";
+  }
+
+  function tokensTexto(tokens) {
+    if (!tokens || typeof tokens !== "object") return SIN_DATOS;
+    var partes = [];
+    for (var i = 0; i < CAMPOS_TOKENS.length; i++) {
+      var campo = CAMPOS_TOKENS[i];
+      var nombre = campo === "cache_lectura" ? "caché lectura"
+        : campo === "cache_escritura" ? "caché escritura"
+        : campo;
+      partes.push(nombre + " " + numero(tokens[campo]));
+    }
+    return partes.join(" · ");
+  }
+
+  function motivoTexto(motivo) {
+    if (motivo === null || motivo === undefined) return SIN_DATOS;
+    if (typeof motivo === "string") return motivo || SIN_DATOS;
+    if (typeof motivo === "object") {
+      if (typeof motivo.motivo === "string" && motivo.motivo) return motivo.motivo;
+      try {
+        return JSON.stringify(motivo);
+      } catch (error) {
+        return SIN_DATOS;
+      }
+    }
+    return String(motivo);
+  }
+
+  function nombrePosta(valor) {
+    if (typeof valor === "string" && NOMBRES_POSTA[valor]) return NOMBRES_POSTA[valor];
+    return texto(valor);
+  }
+
+  function segundosEntre(desde, hasta) {
+    if (typeof desde !== "string" || !desde) return null;
+    if (typeof hasta !== "string" || !hasta) return null;
+    var inicio = new Date(desde);
+    var fin = new Date(hasta);
+    if (isNaN(inicio.getTime()) || isNaN(fin.getTime())) return null;
+    var segundos = Math.floor((fin.getTime() - inicio.getTime()) / 1000);
+    return segundos < 0 ? 0 : segundos;
+  }
+
+  function pasosTexto(pasos) {
+    if (!esNumero(pasos)) return SIN_DATOS;
+    return pasos === 1 ? "1 paso" : pasos + " pasos";
+  }
+
+  function pintarActividad(actividad, ahora) {
+    var filaHaciendo = porId("fila-haciendo");
+    var filaPasos = porId("fila-pasos");
+    var visible = actividad && typeof actividad === "object" && !loteDetenido;
+    filaHaciendo.hidden = !visible;
+    filaPasos.hidden = !visible;
+    if (!visible) {
+      porId("posta-haciendo").textContent = "";
+      porId("posta-pasos").textContent = "";
+      return;
+    }
+    var haciendo = texto(actividad.accion);
+    if (typeof actividad.archivo === "string" && actividad.archivo) {
+      haciendo += " " + actividad.archivo;
+    }
+    porId("posta-haciendo").textContent = haciendo;
+    var pasos = pasosTexto(actividad.pasos);
+    var segundos = segundosEntre(actividad.hora, ahora);
+    var ultimo = segundos === null ? "" : " · último hace " + duracion(segundos);
+    porId("posta-pasos").textContent = pasos + ultimo;
+  }
+
+  function agregarCelda(fila, valor) {
+    var celda = document.createElement("td");
+    celda.textContent = valor;
+    fila.appendChild(celda);
+    return celda;
+  }
+
+  function filaSimple(colspan, valor) {
+    var fila = document.createElement("tr");
+    var celda = document.createElement("td");
+    celda.colSpan = colspan;
+    celda.textContent = valor;
+    fila.appendChild(celda);
+    return fila;
+  }
+
+  function pintarTranscurrido() {
+    var destino = porId("posta-transcurrido");
+    if (!desdePosta) {
+      destino.textContent = SIN_DATOS;
+      return;
+    }
+    var inicio = Date.parse(desdePosta);
+    if (isNaN(inicio)) {
+      destino.textContent = SIN_DATOS;
+      return;
+    }
+    var segundos = Math.floor((Date.now() - inicio) / 1000);
+    if (segundos < 0) segundos = 0;
+    destino.textContent = duracion(segundos);
+  }
+
+  function nombreAgente(agente) {
+    var alias = typeof agente.alias === "string" ? agente.alias : "";
+    if (!alias) return texto(agente.nombre);
+    return alias + " (" + texto(agente.nombre) + ")";
+  }
+
+  function pintarQuien(de, agentes, activos) {
+    var esAgente = de === "worker" || de === "revisor";
+    var agente = {};
+    if (esAgente && Array.isArray(agentes)) {
+      var delRol = agentes.filter(function (a) { return a && typeof a === "object" && a.rol === de; });
+      // Las pizarras sin «agente en uso» solo se pueden resolver si el rol tiene un único agente.
+      agente = delRol.find(function (a) { return agenteEnUso(a, activos); })
+        || (delRol.length === 1 ? delRol[0] : {});
+    }
+    porId("fila-nombre").hidden = !esAgente;
+    porId("fila-herramienta").hidden = !esAgente;
+    porId("fila-maquina").hidden = !esAgente;
+    // Con alias, el título es el nombre y la fila de abajo dice el rol; sin alias, como siempre.
+    var alias = typeof agente.alias === "string" ? agente.alias : "";
+    if (alias) porId("posta-de").textContent = alias;
+    porId("posta-nombre-etiqueta").textContent = alias ? "Rol" : "Nombre";
+    porId("posta-nombre").textContent = alias ? de + " · " + texto(agente.nombre) : texto(agente.nombre);
+    porId("posta-herramienta").textContent = texto(agente.herramienta);
+    porId("posta-maquina").textContent = maquinaTexto(agente.maquina);
+  }
+
+  function tareaTexto(id, tareas) {
+    var tarea = Array.isArray(tareas) ? tareas.find(function (t) { return t && t.id === id; }) : null;
+    var titulo = tarea && typeof tarea.titulo === "string" ? tarea.titulo : "";
+    return titulo ? texto(id) + " · " + titulo : texto(id);
+  }
+
+  var ESTADOS_AVANCE = {
+    aprobada: ["✓", "aprobada"],
+    aprobada_sin_integrar: ["▶", "aprobada, falta integrar"],
+    en_curso: ["▶", "en curso"],
+    pendiente: ["○", "pendiente"],
+    escalada: ["✕", "escalada"],
+    bloqueada: ["✕", "bloqueada"]
+  };
+
+  // Franja «Avance»: cuántas tareas van aprobadas y cómo está cada una.
+  function pintarAvance(tareas, detenido) {
+    var lista = Array.isArray(tareas) ? tareas : [];
+    var aprobadas = 0;
+    var fichas = [];
+    for (var i = 0; i < lista.length; i++) {
+      var tarea = lista[i] && typeof lista[i] === "object" ? lista[i] : {};
+      var estado = Object.prototype.hasOwnProperty.call(ESTADOS_AVANCE, tarea.estado) ? tarea.estado : "";
+      var marca = estado ? ESTADOS_AVANCE[estado] : ["?", "estado sin datos"];
+      if (estado === "aprobada") aprobadas++;
+      if (detenido && estado === "en_curso") {
+        estado = "";
+        marca = ["‖", "sin actividad"];
+      }
+      var ficha = document.createElement("li");
+      ficha.className = "avance-tarea" + (estado ? " avance-" + estado : "");
+      ficha.textContent = marca[0] + " " + texto(tarea.id);
+      var titulo = typeof tarea.titulo === "string" && tarea.titulo ? " · " + tarea.titulo : "";
+      ficha.title = texto(tarea.id) + titulo + ": " + marca[1];
+      ficha.setAttribute("aria-label", ficha.title);
+      fichas.push(ficha);
+    }
+    porId("avance-texto").textContent = lista.length
+      ? "Avance: " + aprobadas + " de " + lista.length
+      : "Avance: sin datos";
+    var contenedor = porId("avance-tareas");
+    contenedor.replaceChildren.apply(contenedor, fichas);
+  }
+
+  function pintarPosta(posta, detalle) {
+    posta = posta && typeof posta === "object" ? posta : {};
+    loteDetenido = posta.sin_senales === true;
+    porId("posta-de").textContent = nombrePosta(posta.de);
+    porId("posta-proyecto").textContent = texto(detalle.proyecto);
+    porId("posta-tarea").textContent = tareaTexto(posta.tarea, detalle.tareas);
+    pintarActividad(detalle.actividad, detalle.ahora);
+    pintarQuien(posta.de, detalle.agentes, detalle.activos);
+    if (posta.caja === true) porId("posta-de").textContent = nombrePosta(posta.de) + " · probando en la caja";
+    porId("posta-modelo").textContent = texto(posta.modelo);
+    var sinPosta = posta.de === "nadie";
+    porId("fila-transcurrido").hidden = sinPosta;
+    desdePosta = !sinPosta && typeof posta.desde === "string" ? posta.desde : null;
+    pintarTranscurrido();
+
+    var reintento = typeof posta.reintento === "string" ? posta.reintento : null;
+    porId("fila-reintento").hidden = !reintento;
+    porId("posta-reintento").textContent = reintento ? horaReintento(reintento) : "";
+
+    var queHacer = porId("posta-que-hacer");
+    if (typeof posta.que_hacer === "string" && posta.que_hacer) {
+      queHacer.textContent = posta.que_hacer;
+      queHacer.hidden = false;
+    } else {
+      queHacer.textContent = "";
+      queHacer.hidden = true;
+    }
+
+    var respuesta = porId("posta-respuesta");
+    var dicho = posta.respuesta && typeof posta.respuesta.texto === "string" ? posta.respuesta : null;
+    respuesta.textContent = dicho ? "Telegram, " + hora(dicho.hora) + " · " + dicho.texto : "";
+    respuesta.hidden = !dicho;
+
+    var marca = porId("posta-sin-senales");
+    if (posta.sin_senales) {
+      marca.textContent = "sin señales · última señal: " + hora(posta.ultima_senal);
+      marca.hidden = false;
+    } else {
+      marca.textContent = "";
+      marca.hidden = true;
+    }
+    pintarFinal(detalle.resultado);
+    if (loteDetenido) pintarDetenido();
+  }
+
+  // Lote terminado: en vez de «La posta la tiene… nadie», se dice cómo acabó.
+  var FINALES = {
+    aprobado: ["✓ Terminado", "terminado"],
+    con_pendientes: ["Terminado con pendientes", "con-pendientes"]
+  };
+
+  function pintarFinal(resultado) {
+    var final = !loteDetenido && Object.prototype.hasOwnProperty.call(FINALES, resultado) ? FINALES[resultado] : null;
+    var de = porId("posta-de");
+    porId("posta-titulo").textContent = final ? "Lote" : "La posta la tiene…";
+    de.className = "posta-de" + (final ? " " + final[1] : "");
+    if (final) de.textContent = final[0];
+    porId("posta-tarea").parentNode.hidden = !!final;   // sin nadie trabajando no hay tarea ni modelo
+    porId("posta-modelo").parentNode.hidden = !!final;
+  }
+
+  // Sin señales: no se sabe si alguien sigue trabajando, así que no se le da la posta a nadie.
+  function pintarDetenido() {
+    porId("posta-de").textContent = "Parece detenido";
+    porId("fila-nombre").hidden = true;
+    porId("fila-herramienta").hidden = true;
+    porId("fila-maquina").hidden = true;
+    porId("fila-transcurrido").hidden = true;
+    porId("fila-haciendo").hidden = true;
+    porId("fila-pasos").hidden = true;
+    desdePosta = null;
+    var queHacer = porId("posta-que-hacer");
+    queHacer.textContent = "Si el capataz no está corriendo, relanzá el lote con el mismo comando.";
+    queHacer.hidden = false;
+  }
+
+  function agenteEnUso(agente, activos) {
+    if (!activos || typeof activos !== "object") return false;
+    var rol = agente.rol;
+    var nombre = agente.nombre;
+    if (typeof rol !== "string" || typeof nombre !== "string" || !nombre) return false;
+    return activos[rol] === nombre;
+  }
+
+  function pintarAgentes(agentes, activos) {
+    var cuerpo = porId("tabla-agentes");
+    var lista = Array.isArray(agentes) ? agentes : [];
+    if (!lista.length) {
+      cuerpo.replaceChildren(filaSimple(8, SIN_DATOS));
+      return;
+    }
+    var filas = [];
+    for (var i = 0; i < lista.length; i++) {
+      var agente = lista[i] && typeof lista[i] === "object" ? lista[i] : {};
+      var fila = document.createElement("tr");
+      agregarCelda(fila, texto(agente.rol));
+      agregarCelda(fila, nombreAgente(agente));
+      agregarCelda(fila, agenteEnUso(agente, activos) ? "sí" : "");
+      agregarCelda(fila, texto(agente.herramienta));
+      agregarCelda(fila, texto(agente.version));
+      agregarCelda(fila, texto(agente.modelo));
+      agregarCelda(fila, maquinaTexto(agente.maquina));
+      agregarCelda(fila, texto(agente.sistema));
+      filas.push(fila);
+    }
+    cuerpo.replaceChildren.apply(cuerpo, filas);
+  }
+
+  function modeloDeRelevo(agente) {
+    agente = agente && typeof agente === "object" ? agente : {};
+    var original = typeof agente.modelo === "string" ? agente.modelo : "";
+    var marcas = "";
+    var corto = SIN_DATOS;
+    if (original) {
+      if (original.indexOf("openrouter/") === 0) marcas = " (OpenRouter)";
+      var partes = original.split("/");
+      corto = partes[partes.length - 1];
+      while (/-free$/i.test(corto) || /:free$/i.test(corto)) {
+        corto = corto.replace(/-free$/i, "").replace(/:free$/i, "");
+      }
+      if (!corto) corto = SIN_DATOS;
+    }
+    if (agente.herramienta === "kilo") marcas = " (Kilo)" + marcas;
+    return corto + marcas;
+  }
+
+  function nombreRelevo(agente, nombre) {
+    if (agente && typeof agente === "object") {
+      if (typeof agente.alias === "string" && agente.alias) return agente.alias;
+      if (typeof agente.nombre === "string" && agente.nombre) return agente.nombre;
+    }
+    return typeof nombre === "string" && nombre ? nombre : SIN_DATOS;
+  }
+
+  function lugarRelevo(agente) {
+    return maquinaTexto(agente.maquina) + " · " + texto(agente.herramienta);
+  }
+
+  // El nombre del worker, si todos los miembros del equipo lo comparten.
+  function nombreWorker(equipo) {
+    var agentes = equipo.rol === "worker" && Array.isArray(equipo.agentes) ? equipo.agentes : [];
+    var nombre = agentes.length && agentes[0] ? agentes[0].alias : null;
+    if (typeof nombre !== "string" || !nombre) return null;
+    var todos = agentes.every(function (a) { return a && a.alias === nombre && a.maquina; });
+    return todos ? nombre : null;
+  }
+
+  function buscarAgenteRelevo(equipos, rol, nombre) {
+    if (!Array.isArray(equipos) || typeof nombre !== "string" || !nombre) return null;
+    for (var i = 0; i < equipos.length; i++) {
+      var equipo = equipos[i] && typeof equipos[i] === "object" ? equipos[i] : {};
+      if (rol && equipo.rol !== rol) continue;
+      var agentes = Array.isArray(equipo.agentes) ? equipo.agentes : [];
+      for (var j = 0; j < agentes.length; j++) {
+        var agente = agentes[j];
+        if (agente && typeof agente === "object" && agente.nombre === nombre) return agente;
+      }
+    }
+    return null;
+  }
+
+  function minutosDesde(horaTexto, ahoraTexto) {
+    if (typeof horaTexto !== "string" || !horaTexto) return null;
+    if (typeof ahoraTexto !== "string" || !ahoraTexto) return null;
+    var inicio = new Date(horaTexto);
+    var fin = new Date(ahoraTexto);
+    if (isNaN(inicio.getTime()) || isNaN(fin.getTime())) return null;
+    var minutos = Math.floor((fin.getTime() - inicio.getTime()) / 60000);
+    return minutos < 0 ? 0 : minutos;
+  }
+
+  function tiempoDesdeSenal(valor) {
+    if (typeof valor !== "string" || !valor) return "hace " + SIN_DATOS;
+    var inicio = new Date(valor);
+    if (isNaN(inicio.getTime())) return "hace " + SIN_DATOS;
+    var segundos = Math.floor((Date.now() - inicio.getTime()) / 1000);
+    if (segundos < 0) segundos = 0;
+    return "hace " + duracion(segundos);
+  }
+
+  function lineaEstado(fila) {
+    var posta = fila.posta && typeof fila.posta === "object" ? fila.posta : {};
+    var tarea = texto(posta.tarea);
+    var linea;
+    if (fila.situacion === "en_curso") {
+      if (fila.espera_turno) {
+        linea = "Espera turno del revisor (" + tarea + ")";
+      } else {
+        linea = "La posta: " + nombrePosta(posta.de) + " (" + tarea + ")";
+      }
+    } else if (fila.situacion === "pausado") {
+      linea = "En pausa (" + tarea + ")";
+    } else if (fila.situacion === "parado") {
+      linea = "Parado";
+    } else if (fila.situacion === "libre") {
+      linea = "Libre";
+    } else {
+      linea = texto(fila.situacion);
+    }
+    if (posta.sin_senales === true) linea += " · sin señales";
+    return linea;
+  }
+
+  function seleccionarLote(carpeta) {
+    loteElegido = carpeta;
+    var selector = porId("selector-lote");
+    var existe = Array.prototype.some.call(selector.options, function (opcion) {
+      return opcion.value === carpeta;
+    });
+    if (!existe) {
+      var opcion = document.createElement("option");
+      opcion.value = carpeta;
+      opcion.textContent = texto(carpeta);
+      selector.appendChild(opcion);
+      opcionesLote.set(carpeta, opcion);
+    }
+    selector.value = carpeta;
+    traerJson("/api/lotes/" + encodeURIComponent(carpeta)).then(function (detalle) {
+      pintarDetalle(detalle);
+    }).catch(function () {
+      mostrarConexion();
+    });
+  }
+
+  function bloqueMaquina(fila) {
+    fila = fila && typeof fila === "object" ? fila : {};
+    var carpeta = typeof fila.carpeta === "string" && fila.carpeta ? fila.carpeta : "";
+    var bloque = document.createElement(carpeta ? "button" : "div");
+    bloque.className = carpeta ? "ahora-bloque ahora-boton" : "ahora-bloque";
+    if (carpeta) {
+      bloque.type = "button";
+      bloque.addEventListener("click", function () {
+        seleccionarLote(carpeta);
+      });
+    }
+
+    var maquina = document.createElement("span");
+    maquina.className = "ahora-maquina";
+    maquina.textContent = maquinaTexto(fila.maquina);
+    bloque.appendChild(maquina);
+
+    var lote = document.createElement("span");
+    lote.className = "ahora-lote";
+    lote.textContent = texto(fila.proyecto) + " · " + texto(fila.lote);
+    bloque.appendChild(lote);
+
+    var estado = document.createElement("span");
+    estado.className = "ahora-estado";
+    estado.textContent = lineaEstado(fila);
+    bloque.appendChild(estado);
+
+    if (fila.situacion === "libre" && fila.lote !== null && fila.lote !== undefined) {
+      var ultimo = document.createElement("span");
+      ultimo.className = "ahora-ultimo";
+      ultimo.textContent = "Último: " + texto(fila.proyecto) + " · " + texto(fila.lote);
+      bloque.appendChild(ultimo);
+    }
+
+    var avance = document.createElement("span");
+    avance.className = "ahora-avance";
+    avance.textContent = "Avance " + numero(fila.aprobadas) + " de " + numero(fila.total)
+      + " · " + tiempoDesdeSenal(fila.ultima_senal);
+    bloque.appendChild(avance);
+    return bloque;
+  }
+
+  var ultimoAhora = null;
+  var ultimoDetalle = null;
+
+  function filaEstado(nombre, lineas, marca, clase, carpeta) {
+    var item = document.createElement("li");
+    item.className = "fila";
+    var caja = document.createElement(carpeta ? "button" : "div");
+    if (carpeta) {
+      caja.type = "button";
+      caja.addEventListener("click", function () {
+        seleccionarLote(carpeta);
+      });
+    }
+    var datos = document.createElement("span");
+    datos.className = "fila-datos";
+    var titulo = document.createElement("b");
+    titulo.textContent = nombre;
+    datos.appendChild(titulo);
+    for (var i = 0; i < lineas.length; i++) {
+      var linea = document.createElement("span");
+      linea.textContent = lineas[i];
+      datos.appendChild(linea);
+    }
+    caja.appendChild(datos);
+    if (marca) {
+      var estado = document.createElement("span");
+      estado.className = "estado " + clase;
+      estado.textContent = marca;
+      caja.appendChild(estado);
+    }
+    item.appendChild(caja);
+    return item;
+  }
+
+  function ponerFilas(id, filas) {
+    if (!filas.length) {
+      var vacio = document.createElement("li");
+      vacio.className = "fila suave";
+      vacio.textContent = SIN_DATOS;
+      filas = [vacio];
+    }
+    porId(id).replaceChildren.apply(porId(id), filas);
+  }
+
+  var ESTADOS_WORKER = {
+    trabajando: ["Trabajando", "estado-activo"],
+    pausado: ["En pausa", "estado-aviso"],
+    parado: ["Parado", "estado-aviso"],
+    detenido: ["Sin señales", "estado-aviso"],
+    libre: ["Libre", "estado-libre"]
+  };
+
+  function lineasWorker(worker) {
+    var trabajo = "sin lote";
+    if (worker.estado !== "libre") {
+      trabajo = texto(worker.proyecto) + " · " + texto(worker.lote);
+      if (worker.haciendo) trabajo += " · " + worker.haciendo + " " + texto(worker.tarea);
+    }
+    return [trabajo, maquinaTexto(worker.maquina) + " · " + modeloDeRelevo({ modelo: worker.modelo })];
+  }
+
+  function pintarEquiposAhora(datos) {
+    var workers = datos.workers.map(function (w) {
+      var marca = ESTADOS_WORKER[w.estado] || [texto(w.estado), "estado-aviso"];
+      return filaEstado(texto(w.nombre), lineasWorker(w), marca[0], marca[1], w.carpeta);
+    });
+    var revisores = (Array.isArray(datos.revisores) ? datos.revisores : []).map(function (r) {
+      var ocupado = r.estado === "ocupado";
+      var trabajo = ocupado ? texto(r.proyecto) + " · " + texto(r.lote) + " · " + texto(r.tarea) : "sin lote";
+      return filaEstado(texto(r.nombre),
+        [trabajo, maquinaTexto(r.maquina) + " · " + modeloDeRelevo({ modelo: r.modelo })],
+        ocupado ? "Ocupado" : "Libre", ocupado ? "estado-activo" : "estado-libre", r.carpeta);
+    });
+    var proyectos = (Array.isArray(datos.proyectos) ? datos.proyectos : []).map(function (p) {
+      var nombres = Array.isArray(p.workers) ? p.workers.join(", ") : "";
+      return filaEstado(texto(p.proyecto), [nombres || SIN_DATOS], "", "", null);
+    });
+    ponerFilas("ahora-workers", workers);
+    ponerFilas("ahora-revisores", revisores);
+    ponerFilas("ahora-proyectos", proyectos);
+  }
+
+  // Los revisores vistos desde el lote elegido: libres, ocupados o que no pueden revisarlo.
+  function pintarRevisoresDelLote() {
+    var datos = ultimoAhora || {};
+    var detalle = ultimoDetalle;
+    var revisores = Array.isArray(datos.revisores) ? datos.revisores : [];
+    porId("revisores-capataz").hidden = !detalle || detalle.ilegible === true || !revisores.length;
+    if (porId("revisores-capataz").hidden) return;
+    var agentes = Array.isArray(detalle.agentes) ? detalle.agentes : [];
+    var worker = agentes.find(function (a) {
+      return a && a.rol === "worker" && agenteEnUso(a, detalle.activos);
+    });
+    var proyecto = (Array.isArray(datos.proyectos) ? datos.proyectos : []).find(function (p) {
+      return p.proyecto === detalle.proyecto;
+    });
+    var excluidos = proyecto && Array.isArray(proyecto.excluidos) ? proyecto.excluidos : [];
+    ponerFilas("revisores-del-lote", revisores.map(function (r) {
+      var ocupado = r.estado === "ocupado";
+      var modelo = modeloDeRelevo({ modelo: r.modelo });
+      var linea = maquinaTexto(r.maquina) + " · " + modelo;
+      if (ocupado) linea += " · revisando " + texto(r.lote);
+      var lineas = [linea];
+      if (excluidos.indexOf(r.nombre) !== -1) {
+        lineas.push("No puede ver este proyecto");
+      } else if (worker && worker.modelo && modeloDeRelevo({ modelo: worker.modelo }) === modelo) {
+        lineas.push("No revisa a " + nombreRelevo(worker, null) + ": mismo modelo");
+      }
+      return filaEstado(texto(r.nombre), lineas,
+        ocupado ? "Ocupado" : "Libre", ocupado ? "estado-activo" : "estado-libre", null);
+    }));
+  }
+
+  function pintarAhora(datos) {
+    datos = datos && typeof datos === "object" ? datos : {};
+    ultimoAhora = datos;
+    var porEquipos = Array.isArray(datos.workers);
+    porId("ahora-equipos").hidden = !porEquipos;
+    porId("ahora-maquinas").hidden = porEquipos;
+    if (porEquipos) pintarEquiposAhora(datos);
+    pintarRevisoresDelLote();
+    var maquinas = Array.isArray(datos.maquinas) ? datos.maquinas : [];
+    var contenedor = porId("ahora-maquinas");
+    var bloques = [];
+    for (var i = 0; i < maquinas.length; i++) {
+      bloques.push(bloqueMaquina(maquinas[i]));
+    }
+    if (!bloques.length) {
+      var vacio = document.createElement("p");
+      vacio.className = "suave";
+      vacio.textContent = SIN_DATOS;
+      bloques.push(vacio);
+    }
+    contenedor.replaceChildren.apply(contenedor, bloques);
+  }
+
+  function pintarAvisoRelevos(cambio, equipos, ahora) {
+    var aviso = porId("aviso-relevos");
+    if (!cambio || typeof cambio !== "object") {
+      aviso.textContent = "";
+      aviso.hidden = true;
+      return;
+    }
+    var rol = cambio.rol === "worker" ? "El worker"
+      : cambio.rol === "revisor" ? "El revisor"
+      : "El agente";
+    var agenteDe = buscarAgenteRelevo(equipos, cambio.rol, cambio.de);
+    var agenteA = buscarAgenteRelevo(equipos, cambio.rol, cambio.a);
+    var de = nombreRelevo(agenteDe, cambio.de);
+    var a = nombreRelevo(agenteA, cambio.a);
+    var modelo = agenteA ? modeloDeRelevo(agenteA) : SIN_DATOS;
+    if (de === a && agenteDe && agenteA) {   // mismo worker: cambió de miembro
+      rol += " " + a;
+      de = lugarRelevo(agenteDe);
+      a = lugarRelevo(agenteA);
+    }
+    var minutos = minutosDesde(cambio.hora, ahora);
+    var hace = minutos === null ? "hace " + SIN_DATOS : "hace " + minutos + " min";
+    aviso.textContent = rol + " cambió: " + de + " → " + a + " (" + modelo + ") · " + hace;
+    aviso.hidden = false;
+  }
+
+  // Lote sin actividad hace rato: nadie se muestra trabajando.
+  var loteDetenido = false;
+
+  function filaRelevo(agente, numero, deWorker) {
+    agente = agente && typeof agente === "object" ? agente : {};
+    var situacion = typeof agente.situacion === "string" ? agente.situacion : null;
+    var fila = document.createElement("li");
+    var clase = situacion && CLASES_RELEVO[situacion] ? CLASES_RELEVO[situacion] : "";
+    fila.className = clase ? "relevo " + clase : "relevo";
+    if (situacion === "pedido") fila.className += " suave";
+
+    var num = document.createElement("span");
+    num.className = "relevo-numero";
+    num.textContent = String(numero) + ".";
+    fila.appendChild(num);
+
+    var nombre = document.createElement("span");
+    nombre.className = "relevo-nombre";
+    nombre.textContent = deWorker ? lugarRelevo(agente) : nombreRelevo(agente, null);
+    fila.appendChild(nombre);
+
+    var modelo = document.createElement("span");
+    modelo.className = "relevo-modelo";
+    modelo.textContent = modeloDeRelevo(agente);
+    fila.appendChild(modelo);
+
+    if (situacion && MARCAS_RELEVO[situacion]) {
+      var marca = document.createElement("span");
+      marca.className = situacion === "pedido" ? "relevo-marca suave" : "relevo-marca";
+      marca.textContent = loteDetenido && situacion === "en_uso" ? "Último en uso" : MARCAS_RELEVO[situacion];
+      fila.appendChild(marca);
+    }
+
+    if (situacion === "fuera") {
+      var detalle = document.createElement("span");
+      detalle.className = "relevo-detalle";
+      detalle.textContent = "desde " + hora(agente.desde) + " · motivo: " + motivoTexto(agente.motivo);
+      fila.appendChild(detalle);
+    }
+    return fila;
+  }
+
+  function bloqueRelevo(equipo, varios) {
+    equipo = equipo && typeof equipo === "object" ? equipo : {};
+    var bloque = document.createElement("div");
+    bloque.className = "relevos-equipo";
+
+    var titulo = document.createElement("h3");
+    var nombreRol = equipo.rol === "worker" ? "Worker"
+      : equipo.rol === "revisor" ? "Revisor"
+      : texto(equipo.rol);
+    var worker = nombreWorker(equipo);
+    if (worker) nombreRol += " " + worker;
+    if (varios) nombreRol += " · grupo " + texto(equipo.grupo);
+    titulo.textContent = nombreRol;
+    bloque.appendChild(titulo);
+
+    var lista = document.createElement("ol");
+    lista.className = "lista-relevos";
+    var agentes = Array.isArray(equipo.agentes) ? equipo.agentes : [];
+    if (!agentes.length) {
+      var vacio = document.createElement("li");
+      vacio.className = "relevo suave";
+      vacio.textContent = SIN_DATOS;
+      lista.appendChild(vacio);
+    } else {
+      for (var i = 0; i < agentes.length; i++) {
+        lista.appendChild(filaRelevo(agentes[i], i + 1, worker !== null));
+      }
+    }
+    bloque.appendChild(lista);
+    return bloque;
+  }
+
+  function pintarRelevos(relevos, ahora) {
+    relevos = relevos && typeof relevos === "object" ? relevos : {};
+    var equipos = Array.isArray(relevos.equipos) ? relevos.equipos : [];
+    pintarAvisoRelevos(relevos.cambio, equipos, ahora);
+
+    var varios = equipos.some(function (equipo) {
+      return equipo && typeof equipo === "object" && Number(equipo.grupo) > 1;
+    });
+    var bloques = [];
+    for (var i = 0; i < equipos.length; i++) {
+      bloques.push(bloqueRelevo(equipos[i], varios));
+    }
+    if (!bloques.length) {
+      var vacio = document.createElement("p");
+      vacio.className = "suave";
+      vacio.textContent = SIN_DATOS;
+      bloques.push(vacio);
+    }
+    porId("relevos").replaceChildren.apply(porId("relevos"), bloques);
+  }
+
+  function crearFilaTarea() {
+    var fila = document.createElement("tr");
+    var celdaTarea = agregarCelda(fila, "");
+    celdaTarea.className = "celda-tarea";
+    var celdaEstado = agregarCelda(fila, "");
+    var celdaIntentos = agregarCelda(fila, "");
+    var celdaTiempos = agregarCelda(fila, "");
+    var celdaTokens = agregarCelda(fila, "");
+    celdaTokens.className = "celda-tokens";
+    var celdaMotivos = agregarCelda(fila, "");
+    var detalles = document.createElement("details");
+    var resumen = document.createElement("summary");
+    resumen.textContent = "Motivos de rechazo";
+    var listaMotivos = document.createElement("ul");
+    detalles.appendChild(resumen);
+    detalles.appendChild(listaMotivos);
+    celdaMotivos.appendChild(detalles);
+    return {
+      fila: fila,
+      tarea: celdaTarea,
+      estado: celdaEstado,
+      intentos: celdaIntentos,
+      tiempos: celdaTiempos,
+      tokens: celdaTokens,
+      motivos: listaMotivos
+    };
+  }
+
+  function actualizarFilaTarea(partes, tarea) {
+    var id = texto(tarea.id);
+    var titulo = typeof tarea.titulo === "string" ? tarea.titulo : "";
+    partes.tarea.textContent = titulo ? id + " · " + titulo : id;
+    partes.estado.textContent = texto(tarea.estado);
+    partes.intentos.textContent = numero(tarea.intentos);
+    partes.tiempos.textContent = "worker " + duracion(tarea.segundos_worker)
+      + " · revisor " + duracion(tarea.segundos_revisor);
+
+    var consumo = tarea.consumo && typeof tarea.consumo === "object" ? tarea.consumo : {};
+    partes.tokens.textContent = "worker: " + tokensTexto(consumo.worker)
+      + "\nrevisor: " + tokensTexto(consumo.revisor);
+
+    var motivos = Array.isArray(tarea.motivos) ? tarea.motivos : [];
+    var items = [];
+    for (var i = 0; i < motivos.length; i++) {
+      var item = document.createElement("li");
+      item.textContent = motivoTexto(motivos[i]);
+      items.push(item);
+    }
+    if (!items.length) {
+      var vacio = document.createElement("li");
+      vacio.textContent = SIN_DATOS;
+      items.push(vacio);
+    }
+    partes.motivos.replaceChildren.apply(partes.motivos, items);
+  }
+
+  function claveTarea(tarea, indice) {
+    var id = tarea.id;
+    if (id === null || id === undefined) return "indice-" + indice;
+    return "id-" + String(id);
+  }
+
+  function pintarTareas(tareas) {
+    var cuerpo = porId("tabla-tareas");
+    var lista = Array.isArray(tareas) ? tareas : [];
+    var vistas = new Set();
+    var marcador = cuerpo.querySelector(".fila-vacia");
+    if (marcador) marcador.remove();
+
+    for (var i = 0; i < lista.length; i++) {
+      var tarea = lista[i] && typeof lista[i] === "object" ? lista[i] : {};
+      var clave = claveTarea(tarea, i);
+      while (vistas.has(clave)) clave = clave + "+";
+      vistas.add(clave);
+      var partes = filasTareas.get(clave);
+      if (!partes) {
+        partes = crearFilaTarea();
+        filasTareas.set(clave, partes);
+      }
+      actualizarFilaTarea(partes, tarea);
+      cuerpo.appendChild(partes.fila);
+    }
+
+    filasTareas.forEach(function (partes, clave) {
+      if (!vistas.has(clave)) {
+        partes.fila.remove();
+        filasTareas.delete(clave);
+      }
+    });
+
+    if (!lista.length) {
+      var vacia = filaSimple(6, SIN_DATOS);
+      vacia.className = "fila-vacia";
+      cuerpo.appendChild(vacia);
+    }
+  }
+
+  function filaConsumo(nombre, tokens, nota) {
+    var fila = document.createElement("tr");
+    agregarCelda(fila, nombre);
+    for (var i = 0; i < CAMPOS_TOKENS.length; i++) {
+      var campo = CAMPOS_TOKENS[i];
+      agregarCelda(fila, numero(tokens && typeof tokens === "object" ? tokens[campo] : null));
+    }
+    agregarCelda(fila, nota || "");
+    return fila;
+  }
+
+  function pintarConsumo(consumo) {
+    consumo = consumo && typeof consumo === "object" ? consumo : {};
+    var agentes = consumo.agentes && typeof consumo.agentes === "object" ? consumo.agentes : {};
+    var lider = agentes.lider && typeof agentes.lider === "object" ? agentes.lider : {};
+    porId("tabla-consumo-agentes").replaceChildren(
+      filaConsumo("Analista", lider.tokens, lider.estimado ? "estimado" : ""),
+      filaConsumo("Worker", agentes.worker, ""),
+      filaConsumo("Revisor", agentes.revisor, "")
+    );
+    var incompleto = consumo.incompleto === true;
+    porId("tabla-consumo-lote").replaceChildren(
+      filaConsumo("Lote", consumo.lote, incompleto ? "incompleto" : "")
+    );
+    var motivos = Array.isArray(consumo.motivos_incompleto) ? consumo.motivos_incompleto : [];
+    var items = [];
+    for (var i = 0; i < motivos.length; i++) {
+      var item = document.createElement("li");
+      item.textContent = texto(motivos[i]);
+      items.push(item);
+    }
+    porId("consumo-motivos").replaceChildren.apply(porId("consumo-motivos"), items);
+  }
+
+  function modeloRendimiento(valor) {
+    if (typeof valor !== "string" || !valor) return SIN_DATOS;
+    var partes = valor.split("/");
+    var corto = partes[partes.length - 1];
+    while (/-free$/i.test(corto) || /:free$/i.test(corto)) {
+      corto = corto.replace(/-free$/i, "").replace(/:free$/i, "");
+    }
+    return corto || SIN_DATOS;
+  }
+
+  function aLaPrimera(datos) {
+    if (!esNumero(datos.a_la_primera) || !esNumero(datos.tareas)) return SIN_DATOS;
+    return datos.a_la_primera + " de " + datos.tareas;
+  }
+
+  function tokensRendimiento(tokens) {
+    if (!tokens || typeof tokens !== "object") return SIN_DATOS;
+    return numero(tokens.entrada) + " / " + numero(tokens.salida);
+  }
+
+  function agregarCeldaModelo(fila, datos) {
+    var celda = document.createElement("td");
+    var modelo = document.createElement("div");
+    modelo.className = "rendimiento-modelo";
+    modelo.textContent = modeloRendimiento(datos.modelo);
+    celda.appendChild(modelo);
+    var agentes = document.createElement("div");
+    agentes.className = "rendimiento-agentes suave";
+    var lista = Array.isArray(datos.agentes) ? datos.agentes : [];
+    var nombres = [];
+    for (var i = 0; i < lista.length; i++) {
+      var nombre = texto(lista[i]);
+      if (nombre !== SIN_DATOS) nombres.push(nombre);
+    }
+    agentes.textContent = nombres.length ? nombres.join(", ") : SIN_DATOS;
+    celda.appendChild(agentes);
+    fila.appendChild(celda);
+    return celda;
+  }
+
+  function filaRendimientoWorker(datos) {
+    var fila = document.createElement("tr");
+    agregarCeldaModelo(fila, datos);
+    agregarCelda(fila, numero(datos.usos));
+    agregarCelda(fila, numero(datos.tareas));
+    agregarCelda(fila, aLaPrimera(datos));
+    agregarCelda(fila, numero(datos.aprobadas));
+    agregarCelda(fila, numero(datos.sin_respuesta));
+    agregarCelda(fila, numero(datos.sin_cupo));
+    agregarCelda(fila, duracion(datos.segundos_medio));
+    agregarCelda(fila, tokensRendimiento(datos.tokens));
+    return fila;
+  }
+
+  function filaRendimientoRevisor(datos) {
+    var fila = document.createElement("tr");
+    agregarCeldaModelo(fila, datos);
+    agregarCelda(fila, numero(datos.usos));
+    agregarCelda(fila, numero(datos.tareas));
+    agregarCelda(fila, numero(datos.aprobadas));
+    agregarCelda(fila, numero(datos.rechazos));
+    agregarCelda(fila, numero(datos.sin_respuesta));
+    agregarCelda(fila, numero(datos.sin_cupo));
+    agregarCelda(fila, duracion(datos.segundos_medio));
+    agregarCelda(fila, tokensRendimiento(datos.tokens));
+    return fila;
+  }
+
+  function pintarRendimiento(rendimiento) {
+    rendimiento = rendimiento && typeof rendimiento === "object" ? rendimiento : {};
+    var lotes = esNumero(rendimiento.lotes) ? rendimiento.lotes : null;
+    porId("rendimiento-lotes").textContent =
+      "Sumado de " + numero(lotes) + " lotes guardados";
+    var lista = Array.isArray(rendimiento.filas) ? rendimiento.filas : [];
+    var workers = [];
+    var revisores = [];
+    for (var i = 0; i < lista.length; i++) {
+      var datos = lista[i] && typeof lista[i] === "object" ? lista[i] : {};
+      if (datos.rol === "worker") {
+        workers.push(filaRendimientoWorker(datos));
+      } else if (datos.rol === "revisor") {
+        revisores.push(filaRendimientoRevisor(datos));
+      }
+    }
+    if (!workers.length) workers.push(filaSimple(9, SIN_DATOS));
+    if (!revisores.length) revisores.push(filaSimple(9, SIN_DATOS));
+    var cuerpoWorkers = porId("tabla-rendimiento-worker");
+    var cuerpoRevisores = porId("tabla-rendimiento-revisor");
+    cuerpoWorkers.replaceChildren.apply(cuerpoWorkers, workers);
+    cuerpoRevisores.replaceChildren.apply(cuerpoRevisores, revisores);
+    etiquetarCeldas();
+  }
+
+  function pintarHistoria(historia) {
+    var contenedor = porId("lista-historia");
+    var eventos = Array.isArray(historia) ? historia : [];
+    for (var i = 0; i < eventos.length; i++) {
+      var evento = eventos[i] && typeof eventos[i] === "object" ? eventos[i] : {};
+      var fila = filasHistoria[i];
+      if (!fila) {
+        fila = document.createElement("li");
+        var horaTexto = document.createElement("span");
+        horaTexto.className = "historia-hora";
+        var fraseTexto = document.createElement("span");
+        fraseTexto.className = "historia-frase";
+        fila.appendChild(horaTexto);
+        fila.appendChild(fraseTexto);
+        filasHistoria[i] = fila;
+        contenedor.appendChild(fila);
+      }
+      fila.firstChild.textContent = hora(evento.hora);
+      fila.lastChild.textContent = texto(evento.frase);
+    }
+    while (filasHistoria.length > eventos.length) {
+      var sobrante = filasHistoria.pop();
+      sobrante.remove();
+    }
+  }
+
+  function pintarSelector(lotes) {
+    var selector = porId("selector-lote");
+    var lista = Array.isArray(lotes) ? lotes : [];
+    var vigentes = new Set();
+    for (var i = 0; i < lista.length; i++) {
+      var lote = lista[i] && typeof lista[i] === "object" ? lista[i] : {};
+      var carpeta = typeof lote.carpeta === "string" ? lote.carpeta : "";
+      if (!carpeta) continue;
+      vigentes.add(carpeta);
+      var opcion = opcionesLote.get(carpeta);
+      if (!opcion) {
+        opcion = document.createElement("option");
+        opcion.value = carpeta;
+        opcionesLote.set(carpeta, opcion);
+      }
+      opcion.textContent = texto(lote.lote) + " · " + texto(lote.proyecto) + " (" + carpeta + ")";
+      selector.appendChild(opcion);
+    }
+    opcionesLote.forEach(function (opcion, carpeta) {
+      if (!vigentes.has(carpeta)) {
+        opcion.remove();
+        opcionesLote.delete(carpeta);
+      }
+    });
+    var elegido = loteElegido && vigentes.has(loteElegido) ? loteElegido : "";
+    if (!elegido && lista.length) {
+      elegido = typeof lista[0].carpeta === "string" ? lista[0].carpeta : "";
+    }
+    loteElegido = elegido || null;
+    selector.value = loteElegido || "";
+  }
+
+  // En pantallas angostas cada celda se muestra sola: lleva el título de su columna.
+  function etiquetarCeldas() {
+    var tablas = document.querySelectorAll("table");
+    for (var i = 0; i < tablas.length; i++) {
+      var titulos = tablas[i].querySelectorAll("thead th");
+      var filas = tablas[i].querySelectorAll("tbody tr");
+      for (var j = 0; j < filas.length; j++) {
+        var celdas = filas[j].children;
+        for (var k = 0; k < celdas.length && k < titulos.length; k++) {
+          celdas[k].setAttribute("data-etiqueta", titulos[k].textContent);
+        }
+      }
+    }
+  }
+
+  function pintarDetalle(detalle) {
+    detalle = detalle && typeof detalle === "object" ? detalle : {};
+    var ilegible = detalle.ilegible === true;
+    ultimoDetalle = detalle;
+    pintarRevisoresDelLote();
+    porId("aviso-ilegible").hidden = !ilegible;
+    porId("detalle-lote").hidden = ilegible;
+    porId("lote-actual").textContent =
+      "Lote " + texto(detalle.lote) + " · Proyecto " + texto(detalle.proyecto);
+    if (ilegible) {
+      desdePosta = null;
+      pintarTranscurrido();
+      return;
+    }
+    pintarPosta(detalle.posta, detalle);
+    pintarAvance(detalle.tareas, loteDetenido);
+    pintarRelevos(detalle.relevos, detalle.ahora);
+    pintarAgentes(detalle.agentes, detalle.activos);
+    pintarTareas(detalle.tareas);
+    pintarConsumo(detalle.consumo);
+    pintarHistoria(detalle.historia);
+    etiquetarCeldas();
+  }
+
+  function mostrarConexion() {
+    porId("aviso-conexion").hidden = false;
+  }
+
+  function ocultarConexion() {
+    porId("aviso-conexion").hidden = true;
+  }
+
+  async function traerJson(ruta) {
+    var respuesta = await fetch(ruta);
+    if (!respuesta.ok) throw new Error("respuesta " + respuesta.status);
+    return respuesta.json();
+  }
+
+  async function ciclo() {
+    if (enMarcha) return;
+    enMarcha = true;
+    var fallo = false;
+    try {
+      var lotes = await traerJson("/api/lotes");
+      pintarSelector(lotes);
+      if (loteElegido) {
+        var detalle = await traerJson("/api/lotes/" + encodeURIComponent(loteElegido));
+        pintarDetalle(detalle);
+      }
+    } catch (error) {
+      fallo = true;
+    }
+    try {
+      var rendimiento = await traerJson("/api/rendimiento");
+      pintarRendimiento(rendimiento);
+    } catch (error) {
+      fallo = true;
+    }
+    try {
+      var ahoraDatos = await traerJson("/api/ahora");
+      pintarAhora(ahoraDatos);
+    } catch (error) {
+      fallo = true;
+    }
+    if (fallo) {
+      mostrarConexion();
+    } else {
+      ocultarConexion();
+    }
+    enMarcha = false;
+  }
+
+  var CLAVE_TEMA = "tema";
+  var TEMAS = ["auto", "claro", "oscuro"];
+
+  function temaGuardado() {
+    try {
+      var valor = localStorage.getItem(CLAVE_TEMA);
+      return TEMAS.indexOf(valor) >= 0 ? valor : "auto";
+    } catch (error) {
+      return "auto";
+    }
+  }
+
+  function aplicarTema(tema) {
+    if (tema === "claro" || tema === "oscuro") {
+      document.documentElement.setAttribute("data-tema", tema);
+    } else {
+      tema = "auto";
+      document.documentElement.removeAttribute("data-tema");
+    }
+    var botones = document.querySelectorAll("[data-opcion-tema]");
+    for (var i = 0; i < botones.length; i++) {
+      var elegido = botones[i].getAttribute("data-opcion-tema") === tema;
+      botones[i].setAttribute("aria-pressed", elegido ? "true" : "false");
+    }
+  }
+
+  function guardarTema(tema) {
+    try {
+      localStorage.setItem(CLAVE_TEMA, tema);
+    } catch (error) {
+      // Sin almacenamiento disponible: el tema se aplica igual.
+    }
+  }
+
+  (function iniciarTema() {
+    aplicarTema(temaGuardado());
+    var botones = document.querySelectorAll("[data-opcion-tema]");
+    for (var i = 0; i < botones.length; i++) {
+      botones[i].addEventListener("click", function (evento) {
+        var tema = evento.currentTarget.getAttribute("data-opcion-tema");
+        aplicarTema(tema);
+        guardarTema(tema);
+      });
+    }
+  })();
+
+  porId("selector-lote").addEventListener("change", function (evento) {
+    loteElegido = evento.target.value || null;
+    ciclo();
+  });
+
+  setInterval(pintarTranscurrido, 1000);
+  setInterval(ciclo, 5000);
+  ciclo();
+})();
+</script>
+</body>
+</html>

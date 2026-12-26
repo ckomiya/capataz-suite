@@ -1,0 +1,20 @@
+# Lista de permitidos: en internet solo está lo que descarga PERLA (tests/publico.test.mjs lo comprueba).
+*
+!/perla.html
+!/estilos.css
+!/js/
+!/js/perla.js
+!/js/principal-perla.js
+!/js/datos.js
+!/js/hora.js
+!/js/ajustes.js
+!/js/reparto.js
+!/js/textos.js
+!/js/vista.js
+!/js/agentes.js
+!/js/plano.js
+!/js/rutas.js
+!/js/pintor.js
+!/js/pincel.js
+!/js/personajes.js
+!/js/muebles.js
