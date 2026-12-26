@@ -1,64 +1,68 @@
 # capataz-suite
 
-Un equipo de agentes de IA que programa por lotes, dirigido por un programa que no usa IA. Tú pides y apruebas; el capataz reparte, prueba, manda a revisar y avisa.
+**English** · [Español](README.es.md)
 
-<img src="docs/imagenes/oficina.png" alt="Oficina pixelada donde cada agente es un personaje: dos programan, una revisa, el capataz coordina y los demás descansan" width="760">
+A team of AI agents that codes in batches, run by a program that uses no AI. You make the request and approve the result; the *capataz* (Spanish for "foreman") hands out the tasks, tests them, sends them to review and keeps you posted.
 
-*La oficina, una de las cuatro partes. Los nombres, proyectos y modelos de todas las imágenes son inventados.*
+<img src="docs/imagenes/en/oficina.png" alt="Pixel-art office where each agent is a character: two are coding, one is reviewing, the foreman is coordinating and the rest are on a break" width="760">
 
-## El problema y la idea
+*The office, one of the four parts. Every name, project and model in the images is made up.*
 
-Un asistente de código potente programa bien, pero gasta su cuota en todo: planificar, escribir, probar y corregir. Hay modelos gratuitos que pueden escribir una tarea chica, pero fallan más, se quedan sin cupo y no conviene creerles cuando dicen que terminaron.
+> **Note:** the text in these images was translated for this page. The app itself, its code and the rest of the docs are in Spanish.
 
-La idea es separar los papeles, como en una obra:
+## The problem and the idea
 
-- El modelo caro **solo planifica**.
-- Los gratuitos **programan** tareas pequeñas y bien descritas.
-- **Otro modelo distinto revisa** cada una.
-- El que dirige es un **programa común**, con reglas fijas. No se cansa, no improvisa y no gasta tokens.
+A powerful coding assistant writes good code, but it spends its quota on everything: planning, writing, testing and fixing. Some free models can handle a small task, but they fail more often, run out of quota, and shouldn't be trusted when they say they're done.
 
-## Cómo funciona
+The idea is to split the roles, as on a building site:
+
+- The expensive model **only plans**.
+- Free models **write the code**, in small, well-described tasks.
+- **A different model reviews** each task.
+- The one in charge is an **ordinary program** with fixed rules. It doesn't get tired, doesn't improvise and uses no tokens.
+
+## How it works
 
 ```mermaid
 flowchart LR
-    A[Tú pides] --> B[Claude Code<br>planifica el lote]
-    B --> C{{Capataz<br>sin IA}}
-    C --> D[Worker<br>programa]
-    D --> E[Compuerta<br>reglas y pruebas]
-    E --> F[Revisor<br>otro modelo]
-    F -- rechazada --> D
-    F -- aprobada --> G[Rama del lote]
-    G --> H[Tú fusionas]
+    A[You ask] --> B[Claude Code<br>plans the batch]
+    B --> C{{Capataz<br>no AI}}
+    C --> D[Worker<br>writes code]
+    D --> E[Gate<br>rules and tests]
+    E --> F[Reviewer<br>another model]
+    F -- rejected --> D
+    F -- approved --> G[Batch branch]
+    G --> H[You merge]
 ```
 
-1. Escribes lo que quieres en lenguaje normal. Claude Code lo convierte en un lote de tareas con sus criterios.
-2. El capataz entrega cada tarea a un *worker*, que trabaja en una carpeta aparte, sin llaves ni acceso al repositorio.
-3. La compuerta comprueba sin IA que no se borraron ni debilitaron pruebas, y corre la suite encerrada y sin red.
-4. Un revisor aprueba o rechaza con un motivo. Es otro modelo que el que programó, mientras el equipo tenga uno. Si rechaza, el worker lo intenta otra vez; tras dos fallos (se puede cambiar) la tarea queda escalada para ti y Claude.
-5. Al terminar, el capataz sube una rama. Nada llega a la rama principal sin que tú lo fusiones.
+1. You write what you want in plain language. Claude Code turns it into a batch of tasks, each with its acceptance criteria.
+2. The capataz gives each task to a *worker*, which works in a separate folder with no keys and no access to the repository.
+3. The gate checks, without AI, that no tests were deleted or weakened, and runs the test suite in a sandbox with no network.
+4. A reviewer approves or rejects, giving a reason. It is a different model from the one that wrote the code, as long as the team has one. If it rejects, the worker tries again; after two failures (configurable) the task is escalated to you and Claude.
+5. When the batch ends, the capataz pushes a branch. Nothing reaches the main branch unless you merge it.
 
-Si un modelo se queda sin cupo o no responde, sigue su respaldo. Si no queda ninguno, el lote se pausa y te pregunta por Telegram qué hacer. Tras un corte de luz, continúa donde estaba.
+If a model runs out of quota or stops responding, its backup takes over. If there are none left, the batch pauses and asks you on Telegram what to do. After a power cut, it picks up where it left off.
 
-## Las partes
+## The parts
 
-| Carpeta | Qué es |
+| Folder | What it is |
 | --- | --- |
-| [`capataz/`](capataz) | El programa que dirige: lotes, compuerta, revisión, respaldos, avisos. Incluye el **configurador** web |
-| [`monitor/`](monitor) | Página de solo lectura: quién trabaja en qué, historia, tokens y rendimiento por modelo |
-| [`oficina/`](oficina) | Los agentes como personajes de una oficina de 16 bits, con una versión privada y otra para publicar |
+| [`capataz/`](capataz) | The program in charge: batches, gate, review, backups, notifications. Includes the web **configurator** |
+| [`monitor/`](monitor) | Read-only page: who is working on what, history, tokens and performance by model |
+| [`oficina/`](oficina) | The agents as characters in a 16-bit office, with a private version and one you can publish |
 
-El capataz y el monitor usan solo la biblioteca estándar de Python; la oficina, solo HTML, CSS y JavaScript. No hay nada que instalar con pip ni npm para ejecutarlos.
+The capataz and the monitor use only the Python standard library; the office is plain HTML, CSS and JavaScript. There is nothing to install with pip or npm to run them.
 
 <table>
 <tr>
-<td width="50%" valign="top"><b>Configurador</b>: workers, respaldos, revisores y lotes.<br><img src="docs/imagenes/configurador.png" alt="Configurador: dos workers, cada uno con su agente principal y sus respaldos"></td>
-<td width="50%" valign="top"><b>Monitor</b>: quién tiene la posta en este momento.<br><img src="docs/imagenes/monitor.png" alt="Monitor: tres workers trabajando, una revisora ocupada y el avance de un lote"></td>
+<td width="50%" valign="top"><b>Configurator</b>: workers, backups, reviewers and batches.<br><img src="docs/imagenes/en/configurador.png" alt="Configurator: two workers, each with its main agent and its backups"></td>
+<td width="50%" valign="top"><b>Monitor</b>: who has the baton right now.<br><img src="docs/imagenes/en/monitor.png" alt="Monitor: three workers at work, one busy reviewer and the progress of a batch"></td>
 </tr>
 </table>
 
-## Pruébalo en un minuto
+## Try it in a minute
 
-Hace falta Python 3.11 o más nuevo. No necesitas una Raspberry Pi, claves ni cuentas.
+You need Python 3.11 or newer. No Raspberry Pi, keys or accounts required.
 
 ```
 git clone https://github.com/ckomiya/capataz-suite
@@ -66,59 +70,59 @@ cd capataz-suite
 python3 demo.py
 ```
 
-En Windows, `python demo.py`. Abre las direcciones que imprime: el monitor y las dos oficinas se mueven solos con lotes inventados. **No hay modelos trabajando**: el programa escribe los mismos archivos que escribiría el capataz. El configurador no forma parte de la demostración.
+On Windows, `python demo.py`. Open the addresses it prints: the monitor and both offices move on their own, with made-up batches. **No models are running**: the program writes the same files the capataz would write. The configurator is not part of the demo.
 
-## Resultados medidos
+## Measured results
 
-Se hizo el mismo encargo con Claude Code solo y con el capataz, y se comparó la cuota de Claude que gastó cada uno.
+The same job was done with Claude Code alone and with the capataz, comparing how much Claude quota each one used.
 
-| Encargo | Claude solo | Con capataz | Gasto |
+| Job | Claude alone | With capataz | Usage |
 | --- | --- | --- | --- |
-| Chico: 5 comandos | 108 233 | 110 599 | 102 %, no ahorra |
-| Grande: reorganizar el código y 3 funciones | 206 674 | 129 341 | 63 %, ahorra 37 % |
+| Small: 5 commands | 108,233 | 110,599 | 102%, no savings |
+| Large: code reorganization and 3 features | 206,674 | 129,341 | 63%, saves 37% |
 
-En tokens ponderados: entrada + 5 × salida + 0,1 × caché leída + 1,25 × caché escrita. **Es una sola corrida por lado**, así que es una pista y no una prueba. Planificar cuesta casi lo mismo sea cual sea el encargo; por eso solo conviene cuando programarlo cuesta bastante más que describirlo. También es más lento: en una comparación tardó unos 25 minutos frente a 5.
+In weighted tokens: input + 5 × output + 0.1 × cache read + 1.25 × cache write. **This is a single run per side**, so treat it as a hint, not as proof. Planning costs almost the same whatever the job, so the capataz only pays off when coding the job costs a good deal more than describing it. It is also slower: in one comparison it took about 25 minutes versus 5.
 
-## Instalación real
+## Real installation
 
 ```
 cd capataz-suite/capataz
 sudo sh instalar.sh
 ```
 
-El instalador comprueba el sistema y pregunta por tu proyecto antes de cambiar nada. Después crea sus propios usuarios, descarga OpenCode, genera las claves internas sin mostrarlas, instala el capataz, el configurador, el monitor y la oficina, y te dice dónde pegar en GitHub la llave del proyecto. Repetirlo actualiza y conserva claves y fichas; `sudo sh instalar.sh --comprobar` solo revisa.
+The installer checks the system and asks about your project before changing anything. It then creates its own users, downloads OpenCode, generates the internal keys without showing them, installs the capataz, the configurator, the monitor and the office, and tells you where to paste the project key on GitHub. Running it again updates everything and keeps your keys and settings; `sudo sh instalar.sh --comprobar` only checks. Its messages are in Spanish.
 
-**Es experimental.** Qué está probado:
+**It is experimental.** What has been tested:
 
-| Dónde | Qué |
+| Where | What |
 | --- | --- |
-| Máquinas limpias con Ubuntu 24.04, x64 y ARM | Instalar desde cero, repetir la instalación, un lote con un agente simulado y reinstalar el worker, sin monitor ni oficina |
-| Contenedor limpio con Ubuntu 24.04, x64 | Lo mismo, con monitor y oficina |
-| La Raspberry Pi del autor, montada paso a paso | El uso diario con modelos reales |
+| Clean machines with Ubuntu 24.04, x64 and ARM | Installing from scratch, installing again, a batch with a simulated agent and reinstalling the worker, without monitor or office |
+| Clean container with Ubuntu 24.04, x64 | The same, with monitor and office |
+| The author's Raspberry Pi, set up step by step | Daily use with real models |
 
-**Sin probar:** el instalador en una Raspberry Pi limpia, y un lote con modelos reales después de instalar así. Pide permisos de administrador: léelo antes de correrlo y no lo uses en una máquina con otras cosas importantes.
+**Not tested:** the installer on a clean Raspberry Pi, and a batch with real models after installing this way. It asks for administrator rights: read it before running it, and don't use it on a machine that holds other important things.
 
-Necesitas:
+You need:
 
-- Una Raspberry Pi u otra máquina con Linux de 64 bits, systemd y Python 3.11 o más nuevo, encendida mientras dure el lote.
-- Claude Code para planificar.
-- Un proyecto en Python con pytest, en GitHub, con la rama principal protegida.
-- Opcional: Kilo para tener más respaldos.
-- Opcional: un bot de Telegram para los avisos, y Tailscale para ver el monitor desde fuera.
+- A Raspberry Pi or another machine with 64-bit Linux, systemd and Python 3.11 or newer, powered on while the batch runs.
+- Claude Code, for planning.
+- A Python project with pytest, on GitHub, with its main branch protected.
+- Optional: Kilo, for more backups.
+- Optional: a Telegram bot for notifications, and Tailscale to see the monitor from elsewhere.
 
-Cómo se usa después: [docs/uso.md](docs/uso.md). Cómo publicar la oficina: [docs/oficina.md](docs/oficina.md). Qué escribe el capataz y lee el monitor: [monitor/docs/pizarra.md](monitor/docs/pizarra.md).
+In Spanish: [how to use it](docs/uso.md), [how to publish the office](docs/oficina.md) and [what the capataz writes and the monitor reads](monitor/docs/pizarra.md).
 
-## Límites
+## Limits
 
-- **Depende de modelos gratuitos de terceros.** Sus cupos se agotan y los modelos cambian o desaparecen sin aviso.
-- **Esos modelos pueden guardar lo que reciben.** Úsalo solo con código sin claves ni datos personales.
-- Cada servicio tiene sus condiciones de uso. No está pensado para saltarse límites con varias cuentas.
-- Solo sirve para proyectos en Python con pytest.
-- El revisor también es un modelo y puede equivocarse. La última revisión es tuya.
-- No tiene soporte ni garantías.
+- **It depends on free third-party models.** Their quotas run out, and models change or disappear without notice.
+- **Those models may store what they receive.** Use it only with code that contains no keys or personal data.
+- Each service has its own terms of use. This is not meant for getting around limits with multiple accounts.
+- It only works for Python projects with pytest.
+- The reviewer is also a model and can be wrong. The final review is yours.
+- It comes with no support and no warranty.
 
-## Licencia y autor
+## License and author
 
-Hecho por Christian Komiya, con ayuda de Claude Code. [Licencia MIT](LICENSE).
+Made by Christian Komiya, with help from Claude Code. [MIT License](LICENSE).
 
-El desarrollo ocurre en otro lugar y aquí se publica cada versión terminada; por eso no se reciben pull requests ni issues. Los cambios están en [CHANGELOG.md](CHANGELOG.md).
+Development happens elsewhere and each finished version is published here, so pull requests and issues are not accepted. Changes are listed in [CHANGELOG.md](CHANGELOG.md), in Spanish.

@@ -1,5 +1,9 @@
 # Cambios
 
+## 1.0.1
+
+- README en inglés, con sus imágenes traducidas; el español queda en `README.es.md`. La aplicación sigue en español.
+
 ## 1.0.0
 
 Primera versión pública.
