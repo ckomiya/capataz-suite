@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Capataz Suite"
+abstract: "Capataz is a low-cost multi-agent architecture for software development with coding agents. A Python program with no AI inside assigns tasks, runs tests and asks a second model to review. The suite includes a web configurator, a live monitor and an animated office. Code and interface are in Spanish; the README is in English."
+authors:
+  - family-names: "Komiya"
+    given-names: "Christian"
+version: "1.0.2"
+date-released: "2026-12-26"
+license: MIT
+repository-code: "https://github.com/ckomiya/capataz-suite"
+keywords:
+  - multi-agent systems
+  - coding agents
+  - orchestration
+  - LLM
