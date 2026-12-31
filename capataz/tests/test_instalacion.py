@@ -82,6 +82,25 @@ def test_solo_instala_opencode_si_la_huella_coincide(tmp_path):
     assert destino.read_bytes() == b"hola\n" and destino.stat().st_mode & 0o777 == 0o755
 
 
+def test_solo_instala_node_si_la_huella_coincide(tmp_path):
+    b, destino, pedidas = io.BytesIO(), tmp_path / "node", []
+    nombre = f"node-v{ins.NODE}-linux-x64"
+    with tarfile.open(fileobj=b, mode="w:xz") as t:
+        info = tarfile.TarInfo(f"{nombre}/bin/node")
+        info.size = 5
+        t.addfile(info, io.BytesIO(b"hola\n"))
+
+    def abrir(url, timeout):
+        pedidas.append(url)
+        return io.BytesIO(b.getvalue())
+    with pytest.raises(ins.ErrorInstalacion, match="huella"):
+        ins.bajar_node(destino, "linux-x64-baseline", abrir)
+    assert not destino.exists()
+    ins.bajar_node(destino, "linux-x64-baseline", abrir, {"linux-x64": hashlib.sha256(b.getvalue()).hexdigest()})
+    assert destino.read_bytes() == b"hola\n" and destino.stat().st_mode & 0o777 == 0o755
+    assert set(pedidas) == {f"https://nodejs.org/dist/v{ins.NODE}/{nombre}.tar.xz"}
+
+
 def test_las_llaves_de_github_quedan_como_las_pide_ssh():
     def abrir(url, timeout):
         return io.BytesIO(json.dumps({"ssh_keys": ["ssh-ed25519 AAAA+/=", "raro\notro host"]}).encode())

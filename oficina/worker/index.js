@@ -1,4 +1,5 @@
-// Servidor de PERLA en Cloudflare. Guarda el último resumen que envía la Pi y entrega solo la página pública.
+// Servidor de PERLA en Cloudflare. Guarda el último resumen que envía la Pi y lo entrega.
+// La página y sus archivos los sirve Cloudflare sin pasar por aquí (.assetsignore, _headers y _redirects).
 // Lo que entra se vuelve a validar aquí: se guarda una copia armada campo por campo, nunca el texto recibido.
 import { IDS, validar } from '../js/datos.js';
 
@@ -6,13 +7,13 @@ const CLAVE_KV = 'resumen';
 const MAX_BYTES = 4096;
 const MIN_CLAVE = 32;
 
-/** Los dominios que pueden incrustar PERLA están en wrangler.jsonc (INCRUSTAR). */
-const cabeceras = incrustar => ({
-  'Content-Security-Policy': `default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self' ${incrustar}`.trim(),
+// Las de los archivos fijos están en _headers.
+const CABECERAS = {
+  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'Strict-Transport-Security': 'max-age=31536000',
-});
+};
 
 /** El resumen armado de nuevo, solo con lo permitido. Null si no sirve. */
 export function limpio(dato) {
@@ -59,15 +60,14 @@ async function responder(peticion, env) {
       ? new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } })
       : new Response(texto, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
   }
-  // la página se sirve en «/»; qué archivos existen lo decide .assetsignore
-  return env.ASSETS.fetch(pathname === '/' ? new Request(new URL('/perla', peticion.url), peticion) : peticion);
+  return new Response(null, { status: 404 });
 }
 
 export default {
   async fetch(peticion, env) {
     const r = await responder(peticion, env);
     const h = new Headers(r.headers);
-    for (const [k, v] of Object.entries(cabeceras(env.INCRUSTAR ?? ''))) h.set(k, v);
+    for (const [k, v] of Object.entries(CABECERAS)) h.set(k, v);
     return new Response(r.body, { status: r.status, headers: h });
   },
 };

@@ -61,6 +61,8 @@ instalar < /dev/null
 grep -q "INSTALACIÓN CORRECTA" "$SALIDA/ultima" || mal "la segunda instalación no terminó bien"
 huellas > "$SALIDA/despues"
 diff "$SALIDA/antes" "$SALIDA/despues" || mal "cambió claves o fichas"
+git --git-dir=/srv/proyecto-inventado.git show capataz/inicio:orquesta/proyecto.toml | grep -q calculadora \
+    || mal "no subió los archivos de inicio"
 
 paso "5. Un lote completo con el agente falso"
 sudo -iu capataz sh -c 'SUBIR=1 sh ~/capataz/scripts/pi/lanzar.sh /srv/pizarras/prueba L-001'
@@ -87,6 +89,26 @@ grep -q "INSTALACIÓN CORRECTA" "$SALIDA/ultima" || mal "no quedó bien tras rei
 huellas | grep -v opencode_clave_worker | diff "$SALIDA/antes" - || mal "cambió claves o fichas"
 [ -x /opt/opencode/bin/opencode ] && ! head -c 2 /opt/opencode/bin/opencode | grep -q '#!' || mal "quedó el agente falso"
 
-paso "7. La comprobación suelta"
+paso "7. Un segundo proyecto, dos veces"
+alta() { printf '%s\n' "$@" | sh "$CASA/capataz/scripts/pi/alta_proyecto.sh" > "$SALIDA/ultima" 2>&1; }
+SALIO=0; alta "https://github.com/alguien/proyecto-dos" "calculadora" "" "dos" "" "luego" || SALIO=$?
+cat "$SALIDA/ultima"
+[ "$SALIO" = 3 ] && grep -q "ya lo usa ficha.toml" "$SALIDA/ultima" || mal "no rechazó el nombre repetido o no avisó de la llave"
+SEGUNDA="$CASA/capataz/fichas/ficha-dos.toml"
+[ "$(stat -c '%a %U' "$SEGUNDA")" = "644 root" ] && [ "$(stat -c '%a %U' "$CASA/.ssh/dos_escritura")" = "600 capataz" ] \
+    || mal "permisos de la ficha o de la llave"
+huellas > "$SALIDA/antes"
+alta "https://github.com/Alguien/Proyecto-Dos.git" "luego" || true
+grep -q "ya tiene ficha" "$SALIDA/ultima" || mal "no reconoció el proyecto ya añadido"
+huellas | diff "$SALIDA/antes" - || mal "repetir el alta cambió algo"
+cp -r /srv/proyecto-inventado.git /srv/proyecto-dos.git
+git --git-dir=/srv/proyecto-dos.git update-ref -d refs/heads/capataz/inicio
+chown -R capataz:capataz /srv/proyecto-dos.git
+sed -i 's#^remoto = .*#remoto = "/srv/proyecto-dos.git"#' "$SEGUNDA"
+FICHA="$SEGUNDA" sh "$CASA/capataz/scripts/pi/alta_proyecto.sh" < /dev/null | tee "$SALIDA/ultima"
+grep -q "PROYECTO LISTO: dos" "$SALIDA/ultima" || mal "el segundo proyecto no quedó listo"
+git --git-dir=/srv/proyecto-dos.git show capataz/inicio:orquesta/proyecto.toml | grep -q '"dos"' || mal "sin rama de inicio"
+
+paso "8. La comprobación suelta"
 instalar --comprobar < /dev/null
 echo; echo "PRUEBA DEL INSTALADOR CORRECTA"

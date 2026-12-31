@@ -7,10 +7,11 @@ import sys
 from pathlib import Path
 
 from . import compuerta as _compuerta
+from . import pruebas as _pruebas
 from . import repo as _repo
 from .comun import Resultado
 from .medir import ErrorMedicion, informe, leer_json_claude, medir
-from .ficha import validar_ficha, validar_reglas
+from .ficha import PROYECTO_CORTO, validar_ficha, validar_reglas
 from .carpeta import Transporte
 from .opencode_api import ErrorApi, Limites, cliente_desde_ficha, tokens_de
 from .paquete import leer_tarea, validar_lote
@@ -73,7 +74,7 @@ avisar --probar: manda un mensaje de prueba con los tres botones y muestra qué 
 servicio (paso 6f): lo usa systemd. Corre el lote del archivo pendiente {"args": [...]} y lo reintenta si se pausa (6 h) o si
 un servidor no responde; al terminar renombra el archivo. `lote` sale con 4 si un servidor no responde y con 5 si hay otro error.
 analista (paso 6g, en la laptop; `lider` sigue valiendo): `pedido` arma el texto para pegar en una sesión nueva de Claude Code abierta en el proyecto
-(ficha por defecto: ficha.toml de tu carpeta de fichas); `anotar`, con la sesión ya cerrada, guarda sus tokens en lotes/<id>/cuota.json y
+(ficha por defecto: orquesta/proyecto.toml del proyecto o, si falta, ficha.toml de tu carpeta de fichas); `anotar`, con la sesión ya cerrada, guarda sus tokens en lotes/<id>/cuota.json y
 lo sube a la rama actual (solo paquete-* o lote-*); `cierre` arma el texto para terminar las tareas no aprobadas, leyendo la
 pizarra de origin/capataz/pizarra.
 responder: plan B si Telegram no está disponible; deja la respuesta en respuestas.jsonl de la pizarra y el lote que espera la lee.
@@ -293,7 +294,8 @@ def _lider_cmd(a, p) -> int:
             print(f"Sesión {', '.join(nota['sesiones'])}: {nota['ponderado']:,} tokens ponderados")
             print(f"Guardado en {ruta}" + ("" if a.sin_subir else " y subido"))
             return 0
-        ficha = a.ficha or carpeta_fichas() / "ficha.toml"
+        corta = a.proyecto / PROYECTO_CORTO
+        ficha = a.ficha or (corta if corta.is_file() else carpeta_fichas() / "ficha.toml")
         if not ficha.is_file():
             raise _lider.ErrorLider(f"no existe la ficha {ficha}")
         if a.objetivo == "pedido":
@@ -302,7 +304,7 @@ def _lider_cmd(a, p) -> int:
             texto = _lider.pedido(a.funciones, a.proyecto, ficha, a.reglas or junto_a(ficha.parent, "reglas.toml"),
                                   a.id_lote, capataz)
         else:
-            texto = _lider.cierre(a.proyecto, a.id_lote, a.pizarra, _rama_principal(ficha))
+            texto = _lider.cierre(a.proyecto, a.id_lote, a.pizarra, _rama_principal(ficha), _lider.lenguaje(ficha))
         if a.salida:
             a.salida.write_text(texto, encoding="utf-8-sig")
             print(f"Pedido escrito en {a.salida.resolve()}: ábrelo, cópialo y pégalo en una sesión nueva de Claude Code")
@@ -331,7 +333,8 @@ def _medir(a) -> int:
 def _compuerta_cmd(a) -> int:
     try:
         tarea = leer_tarea(a.tarea) if a.tarea else None
-        v = _compuerta.evaluar(Path(a.objetivo), a.desde, a.hasta, tarea, a.python, a.tiempo, a.usuario_pruebas)
+        v = _compuerta.evaluar(Path(a.objetivo), a.desde, a.hasta, tarea, a.python, a.tiempo, a.usuario_pruebas,
+                               _pruebas_de(a.ficha) if a.ficha else None)
     except (_repo.ErrorGit, ValueError) as e:
         print(f"ERROR  {e}")
         return 1
@@ -348,7 +351,7 @@ def _revisar_cmd(a) -> int:
                       inactividad_s=a.inactividad_s or t["inactividad_max_min"] * 60)
         usuario = a.usuario_pruebas or reglas.get("worker", {}).get("usuario_pruebas")
         r = _revisor.revisar(cliente, a.modelo, Path(a.objetivo), a.desde, a.hasta, a.tarea, a.python, a.tiempo,
-                             lim, reglas["cupo"]["frases"], usuario_pruebas=usuario)
+                             lim, reglas["cupo"]["frases"], usuario_pruebas=usuario, pruebas=_pruebas_de(a.ficha))
     except (ErrorApi, _repo.ErrorGit, ValueError) as e:
         print(f"ERROR  {e}")
         return 1
@@ -390,6 +393,10 @@ def _lote_cmd(a, p) -> int:
         if (a.usuario_pruebas or reglas.get("worker", {}).get("usuario_pruebas")) and not Path(_compuerta.AISLADOR).exists():
             print("ERROR  falta el entorno aislado de pruebas: corre  sudo sh /home/capataz/capataz/scripts/pi/alta_aislado.sh")
             return 5
+        pruebas = _pruebas_de(a.ficha)
+        if pruebas and (a.usuario_pruebas or reglas.get("worker", {}).get("usuario_pruebas")) and pruebas.falta():
+            print("ERROR  " + pruebas.falta())
+            return 5
         canal, aviso = (None, "") if a.sin_avisos else _canal(a.ficha)
         if aviso:
             print("AVISO  " + aviso)
@@ -400,7 +407,8 @@ def _lote_cmd(a, p) -> int:
         cfg = _lote.Config(
             repo=a.repo, trabajo=a.trabajo, worker=workers[0].cliente, revisor=revisores[0].cliente,
             workers=workers, revisores=revisores, modelo_worker=a.modelo,
-            respaldo_worker=a.modelo_respaldo, modelos_revisor=a.modelo_revisor, python=a.python, base=a.desde or "HEAD",
+            respaldo_worker=a.modelo_respaldo, modelos_revisor=a.modelo_revisor, python=a.python, pruebas=pruebas,
+            base=a.desde or "HEAD",
             fallos_para_escalar=reglas["escalado"]["fallos_para_escalar"], frases_cupo=reglas["cupo"]["frases"],
             limites_worker=Limites(total_s=t["worker_max_min"] * 60, inactividad_s=t["inactividad_max_min"] * 60),
             limites_revisor=Limites(total_s=t["revisor_max_min"] * 60, inactividad_s=t["inactividad_max_min"] * 60),
@@ -616,6 +624,11 @@ def _web_cmd(a) -> int:
         print(aviso.strip(), flush=True)
     servidor.serve_forever()
     return 0
+
+
+def _pruebas_de(ficha: Path):
+    from .ficha import leer_toml
+    return _pruebas.de_ficha(leer_toml(ficha, Resultado()))
 
 
 def _rama_principal(ficha: Path) -> str:

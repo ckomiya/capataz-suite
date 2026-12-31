@@ -1,6 +1,6 @@
 // PERLA, la versión pública. Muestra fecha, cuántos agentes hay y, al señalar a uno, su globo. Nada más.
 import { IDS, estadosDe, momento, validar } from './datos.js';
-import { esNoche, textoFecha, textoHora } from './hora.js';
+import { textoFecha, textoHora } from './hora.js';
 import { REPARTO } from './reparto.js';
 import { globoPublico } from './textos.js';
 import { crearVista } from './vista.js';
@@ -17,7 +17,7 @@ export function crearPerla(ahora = Date.now) {
   // Si dejan de llegar datos, sigue con el último resumen y la hora queda detenida en él. Sin ninguno, todos descansan.
   function refrescar(saltar = false) {
     const ms = resumen ? momento(resumen, ahora()) : null;
-    vista.poner(resumen ? estadosDe(resumen, ahora()) : Object.fromEntries(IDS.map(id => [id, 'libre'])), esNoche(ms ?? ahora()), true, saltar);
+    vista.poner(resumen ? estadosDe(resumen, ahora()) : Object.fromEntries(IDS.map(id => [id, 'libre'])), ms ?? ahora(), true, saltar);
     $('#cuando').textContent = ms === null ? '' : `${textoFecha(ms)}, ${textoHora(ms)}`;
   }
   $('#programadores').textContent = IDS.filter(id => REPARTO[id].rol === 'Programador').length;

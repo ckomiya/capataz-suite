@@ -2,7 +2,11 @@
 
 [English](README.md) · **Español**
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25689608.svg)](https://doi.org/10.5281/zenodo.25689608)
+
 Un equipo de agentes de IA que programa por lotes, dirigido por un programa que no usa IA. Tú pides y apruebas; el capataz reparte, prueba, manda a revisar y avisa.
+
+**¿Quieres usarlo?** Sigue el manual: [De cero a tu primer lote](docs/inicio.md).
 
 <img src="docs/imagenes/oficina.png" alt="Oficina pixelada donde cada agente es un personaje: dos programan, una revisa, el capataz coordina y los demás descansan" width="760">
 
@@ -104,11 +108,11 @@ Necesitas:
 
 - Una Raspberry Pi u otra máquina con Linux de 64 bits, systemd y Python 3.11 o más nuevo, encendida mientras dure el lote.
 - Claude Code para planificar.
-- Un proyecto en Python con pytest, en GitHub, con la rama principal protegida.
+- Un proyecto en Python con pytest, o en JavaScript con Node y sin paquetes de npm, en GitHub, con la rama principal protegida.
 - Opcional: Kilo para tener más respaldos.
 - Opcional: un bot de Telegram para los avisos, y Tailscale para ver el monitor desde fuera.
 
-Cómo se usa después: [docs/uso.md](docs/uso.md). Cómo publicar la oficina: [docs/oficina.md](docs/oficina.md). Qué escribe el capataz y lee el monitor: [monitor/docs/pizarra.md](monitor/docs/pizarra.md).
+Tu primer lote, paso a paso: [docs/inicio.md](docs/inicio.md). Cómo se usa después: [docs/uso.md](docs/uso.md). Cómo publicar la oficina: [docs/oficina.md](docs/oficina.md). Qué escribe el capataz y lee el monitor: [monitor/docs/pizarra.md](monitor/docs/pizarra.md).
 
 ## Modelos y responsabilidad
 
@@ -121,12 +125,15 @@ El capataz no trae modelos ni cuentas. **Tú eliges los proveedores y tú respon
 
 ## Límites
 
-- Solo sirve para proyectos en Python con pytest.
+- Sirve para proyectos en Python con pytest. También corre [pruebas de JavaScript con Node](docs/inicio.md#otros-lenguajes), sin paquetes de npm: por ahora se probó con un solo lote pequeño.
+- Las pruebas corren sin red y sin navegador: nadie comprueba el aspecto de una página.
 - El revisor también es un modelo y puede equivocarse. La última revisión es tuya.
 - Es experimental y no tiene soporte ni garantías.
 
 ## Licencia y autor
 
 Hecho por Christian Komiya, con ayuda de Claude Code. [Licencia MIT](LICENSE).
+
+Para citarlo, usa [CITATION.cff](CITATION.cff) o su DOI en Zenodo: [10.5281/zenodo.25689608](https://doi.org/10.5281/zenodo.25689608).
 
 El desarrollo ocurre en otro lugar y aquí se publica cada versión terminada; por eso no se reciben pull requests ni issues. Los cambios están en [CHANGELOG.md](CHANGELOG.md).

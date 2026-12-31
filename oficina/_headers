@@ -1,0 +1,7 @@
+# Cabeceras de los archivos fijos, que Cloudflare entrega sin pasar por el Worker.
+# frame-ancestors: los dominios que pueden incrustar PERLA. Cambia www.example.com por tu web.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://www.example.com
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Strict-Transport-Security: max-age=31536000

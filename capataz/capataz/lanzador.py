@@ -299,6 +299,20 @@ def _workers(carpeta_fichas: Path, ficha: str) -> list[dict]:
             for w in equipos.workers_de(fichas(carpeta_fichas), ajustes.leer(), ficha)]
 
 
+def _archivado(carpeta_fichas: Path, ficha: str) -> bool:
+    from . import equipos  # aquí: equipos usa este módulo
+    return equipos.archivado(fichas(carpeta_fichas), ajustes.leer(), ficha)
+
+
+def en_marcha(casa: Path, proyectos: list[dict]) -> str:
+    """El primer lote corriendo o en pausa de esas fichas (sus partes [proyecto]), leído ahora mismo; '' si no hay."""
+    for repo in sorted({Path(str(p["clon"])).name for p in proyectos if p.get("clon")}):
+        for ident, situacion in sorted(_pendientes(casa, repo)[0].items()):
+            if situacion in ("corriendo", "en pausa"):
+                return f"{ident} está {situacion}"
+    return ""
+
+
 def modelos_del_servidor(ruta_ficha: Path, agente: str) -> set[str] | None:
     """Lo que ofrece hoy el servidor de ese agente; None si no se pudo preguntar (sin datos, no «no disponible»)."""
     try:
@@ -395,6 +409,8 @@ def cumplir(solicitud: dict, carpeta_fichas: Path, casa: Path, pizarras: Path, c
             return f"{ident} no está corriendo: no hay nada que detener."
         marca_detener(pendiente).touch()
         return f"Se pidió detener {ident}. En unos segundos queda detenido; se continúa con «Reanudar»."
+    if accion in ("ejecutar", "reanudar") and _archivado(carpeta_fichas, nombre):
+        return f"No se lanzó {ident}: {proyecto['proyecto']} está archivado. Reactívalo en «Proyectos»."
     if accion == "reanudar":
         suyos = _a_medias_de(casa, repo, ident)
         if not suyos:

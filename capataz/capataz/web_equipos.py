@@ -6,6 +6,7 @@ de lo que había en las fichas.
 from __future__ import annotations
 
 import copy
+import datetime
 from html import escape
 import time
 from pathlib import Path
@@ -23,6 +24,7 @@ CLAUDE = {"disponible": ("Disponible", "principal"), "apagado": ("Puente apagado
           "sin_claude": ("No hay Claude Code en esa máquina", "caido")}
 MAX_WORKERS = MAX_REVISORES = 8
 MAX_MIEMBROS = 8
+MESES = ("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic")
 
 
 # --- lo que se puede elegir ------------------------------------------------------------------------------
@@ -190,6 +192,27 @@ def cambiar_proyecto(actuales: dict, todas: dict, formulario: dict) -> dict:
     return nuevos
 
 
+def archivar(actuales: dict, todas: dict, ficha: str, hoy: str) -> dict:
+    """Lo saca de las pantallas. Conserva sus workers y revisores para cuando vuelva."""
+    nuevos, modelo = _guardado(actuales, todas)
+    if ficha not in modelo["proyectos"]:
+        raise ValueError("ese proyecto no existe")
+    modelo["proyectos"][ficha].setdefault("archivado", hoy)
+    return nuevos
+
+
+def reactivar(actuales: dict, todas: dict, formulario: dict) -> dict:
+    nuevos, modelo = _guardado(actuales, todas)
+    ficha = formulario.get("reactivar", "")
+    proyecto = modelo["proyectos"].get(ficha)
+    if proyecto is None:
+        raise ValueError("ese proyecto no existe")
+    proyecto.pop("archivado", None)
+    if not proyecto["workers"]:   # los borraron mientras estaba archivado
+        proyecto["workers"] = [_por_id(modelo["workers"], formulario.get(f"nuevo_worker:{ficha}", ""))["id"]]
+    return nuevos
+
+
 def comprobar(carpeta: Path, nuevos: dict) -> str:
     """'' si con estos equipos todos los proyectos se pueden lanzar; si no, el primer problema."""
     todas = fichas(carpeta)
@@ -206,6 +229,8 @@ def comprobar(carpeta: Path, nuevos: dict) -> str:
             return f"{w['nombre']}: Claude Code va siempre «solo si lo pides»"
     sin = {"alias": {}, "fichas": {}}
     for ficha, p in modelo["proyectos"].items():
+        if "archivado" in p:
+            continue   # se comprueba al reactivarlo
         if not p["workers"]:
             return f"{p['nombre']}: quedaría sin workers"
         if not [r for r in modelo["revisores"] if r["id"] not in p["excluidos"]]:
@@ -358,14 +383,17 @@ def pagina_revisores(todas: dict, actuales: dict, token: str, catalogo: dict, av
 def pagina_proyecto(todas: dict, actuales: dict, nombre: str, token: str, aviso: str = "",
                     tema: str = "auto") -> bytes:
     modelo = equipos.modelo_de(todas, actuales)
-    if nombre not in modelo["proyectos"]:
-        nombre = next(iter(modelo["proyectos"]), "")
+    activos = [n for n, p in modelo["proyectos"].items() if "archivado" not in p]
+    archivados = len(modelo["proyectos"]) - len(activos)
+    if nombre not in activos:
+        nombre = next(iter(activos), "")
     if not nombre:
-        return _documento(_aviso(aviso) + "<p>No hay fichas.</p>", tema)
+        texto = "Todos los proyectos están archivados." if archivados else "No hay fichas."
+        return _documento(_aviso(aviso) + _menu({}, "", "/", archivados) + f"<p>{texto}</p>" + _salir(token), tema)
     proyecto = modelo["proyectos"][nombre]
     workers = {w["id"]: w for w in modelo["workers"]}
-    propios = {n: todas[n] for n in modelo["proyectos"]}
-    partes = [_aviso(aviso), _menu(propios, nombre, "/"), _formulario("/guardar", token),
+    propios = {n: todas[n] for n in activos}
+    partes = [_aviso(aviso), _menu(propios, nombre, "/", archivados), _formulario("/guardar", token),
               f"<input type=hidden name=ficha value='{escape(nombre)}'>",
               "<h2>Workers del proyecto</h2><div class=lote>"]
     for i in proyecto["workers"]:
@@ -388,5 +416,42 @@ def pagina_proyecto(todas: dict, actuales: dict, nombre: str, token: str, aviso:
                       f"{escape(r['nombre'])} · {escape(_modelo_corto(str(r['modelo'])))}</label></p>")
     partes.append("<span class=suave>Para proyectos delicados, por ejemplo de un cliente.</span></div>"
                   "<p class=acciones><button class=primario>Guardar</button></p>"
-                  "<p class=suave>Los cambios valen desde el siguiente lote que lances.</p></form>" + _salir(token))
+                  "<p class=suave>Los cambios valen desde el siguiente lote que lances.</p></form>"
+                  "<h2>Archivar</h2><div class=lote><div class=miembro><div class=datos><span class=suave>Sale de tus "
+                  "pantallas y no se pueden lanzar sus lotes. Lo reactivas cuando quieras.</span></div>"
+                  f"<form method=post action=/archivados class=botones><input type=hidden name=token value='{token}'>"
+                  f"<button name=archivar value='{escape(nombre)}'>Archivar proyecto</button></form></div></div>"
+                  + _salir(token))
     return _documento("".join(partes), tema, f"/?ficha={nombre}")
+
+
+def pagina_archivados(todas: dict, actuales: dict, token: str, aviso: str = "", tema: str = "auto") -> bytes:
+    modelo = equipos.modelo_de(todas, actuales)
+    workers = {w["id"]: w["nombre"] for w in modelo["workers"]}
+    archivados = {n: p for n, p in modelo["proyectos"].items() if "archivado" in p}
+    activos = {n: todas[n] for n in modelo["proyectos"] if n not in archivados}
+    partes = [_aviso(aviso), _menu(activos, "", "/", len(archivados), True), "<h2>Proyectos archivados</h2>"]
+    if not archivados:
+        partes.append("<p>No hay proyectos archivados.</p>")
+    else:
+        partes.append(_formulario("/archivados", token) + "<div class=lote>")
+        for n, p in sorted(archivados.items(), key=lambda par: par[1]["archivado"], reverse=True):
+            elegir = "" if p["workers"] else (
+                f"<select name='nuevo_worker:{escape(n)}' aria-label='Worker para {escape(p['nombre'])}'>" + "".join(
+                    f"<option value='{escape(i)}'>{escape(w)}</option>" for i, w in workers.items()) + "</select>")
+            suyos = ", ".join(workers[i] for i in p["workers"]) or "sus workers ya no existen: elige uno"
+            partes.append(f"<div class=miembro><div class=datos><b>{escape(p['nombre'])}</b><br><span class=suave>"
+                          f"Archivado el {escape(_fecha(p['archivado']))} · {escape(suyos)}</span></div>"
+                          f"<div class=botones>{elegir}<button name=reactivar value='{escape(n)}'>Reactivar</button>"
+                          "</div></div>")
+        partes.append("</div></form><p class=suave>Al reactivar, el proyecto vuelve con los mismos workers, revisores "
+                      "y lotes.</p>")
+    return _documento("".join(partes) + _salir(token), tema, "/archivados")
+
+
+def _fecha(iso: str) -> str:
+    try:
+        dia = datetime.date.fromisoformat(iso)
+    except ValueError:
+        return iso
+    return f"{dia.day} {MESES[dia.month - 1]} {dia.year}"

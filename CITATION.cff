@@ -5,8 +5,9 @@ abstract: "Capataz is a low-cost multi-agent architecture for software developme
 authors:
   - family-names: "Komiya"
     given-names: "Christian"
-version: "1.0.3"
-date-released: "2026-12-27"
+doi: "10.5281/zenodo.25689608"
+version: "1.1.0"
+date-released: "2026-12-30"
 license: MIT
 repository-code: "https://github.com/ckomiya/capataz-suite"
 keywords:

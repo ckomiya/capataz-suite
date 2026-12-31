@@ -1,5 +1,5 @@
 import { IDS } from './datos.js';
-import { esNoche, textoFecha, textoHora } from './hora.js';
+import { textoFecha, textoHora } from './hora.js';
 import { REPARTO } from './reparto.js';
 import { leerPrivado, lineasDe, nombreDe } from './privado.js';
 import { tituloDe } from './textos.js';
@@ -47,7 +47,7 @@ function fichas() {
 
 function mostrar() {
   const ahora = Date.now(), senal = haySenal(), ids = presentes(), cuantos = r => senal ? ids.filter(id => id[0] === r && id.length === 2).length : 'sin datos';
-  vista.poner(Object.fromEntries(ids.map(id => [id, datos.agentes[id].estado])), esNoche(ahora), senal, primera && senal);
+  vista.poner(Object.fromEntries(ids.map(id => [id, datos.agentes[id].estado])), ahora, senal, primera && senal);
   if (senal) primera = false;
   $('#fecha').textContent = textoFecha(ahora); $('#reloj').textContent = textoHora(ahora);
   $('#programadores').textContent = cuantos('w'); $('#qa').textContent = cuantos('r');

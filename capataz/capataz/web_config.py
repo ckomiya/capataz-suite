@@ -103,6 +103,7 @@ h1{font-size:1.25rem;margin:0}h2{font-size:.8rem;margin:1.5rem 0 .5rem;color:var
 .temas a{padding:.35rem .75rem;color:var(--suave)}.temas a[aria-current]{background:var(--azul);color:var(--sobre)}
 nav{display:flex;flex-wrap:wrap;gap:.4rem;margin:1rem 0 .5rem}nav a{border:1px solid var(--borde);background:var(--caja);border-radius:999px;padding:.45rem .9rem}
 nav a[aria-current]{background:var(--azul);border-color:var(--azul);color:var(--sobre);font-weight:600}
+nav a.archivados{border-style:dashed}
 .lote ul{margin:.5rem 0;padding-left:1.1rem;overflow-wrap:anywhere}
 .entrada,.lote{background:var(--caja);border:1px solid var(--borde);border-radius:.8rem;padding:.7rem;margin:.5rem 0}
 .cabeza,.miembro{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:space-between;align-items:center}
@@ -144,8 +145,12 @@ def pagina_entrada(aviso: str = "", tema: str = "auto") -> bytes:
                       "<button class=primario>Entrar</button></form>", tema)
 
 
-def _menu(todas: dict[str, dict], actual: str, seccion: str) -> str:
-    """Cinco secciones; de «Proyectos» y «Lotes» cuelgan los proyectos."""
+AVISOS = {"1": "Guardado. Vale desde el siguiente lote.", "archivado": "Proyecto archivado.",
+          "reactivado": "Proyecto reactivado."}
+
+
+def _menu(todas: dict[str, dict], actual: str, seccion: str, archivados: int = 0, en_archivados: bool = False) -> str:
+    """Cinco secciones; de «Proyectos» y «Lotes» cuelgan los proyectos sin archivar."""
     res = "<div class=secciones>" + "".join(
         f"<a href='{ruta}'{' aria-current=true' if ruta == seccion else ''}>{texto}</a>"
         for ruta, texto in (("/", "Proyectos"), ("/lotes", "Lotes"), ("/workers", "Workers"),
@@ -154,7 +159,9 @@ def _menu(todas: dict[str, dict], actual: str, seccion: str) -> str:
         return res
     return res + "<nav aria-label=Proyecto>" + "".join(
         f"<a href='{seccion}?ficha={quote(n)}'{' aria-current=page' if n == actual else ''}>"
-        f"{escape(str(d['proyecto'].get('nombre')))}</a>" for n, d in todas.items()) + "</nav>"
+        f"{escape(str(d['proyecto'].get('nombre')))}</a>" for n, d in todas.items()) + (
+        f"<a href='/archivados' class=archivados{' aria-current=page' if en_archivados else ''}>Archivados "
+        f"({archivados})</a>" if archivados else "") + "</nav>"
 
 
 def _salir(token: str) -> str:
@@ -236,7 +243,9 @@ def pagina_lotes(todas: dict[str, dict], nombre: str, catalogo: dict, esperando:
     if esperando or any(v.get("pregunta") for v in vivos.values()):
         partes.append("<meta http-equiv=refresh content=5>")   # lo respondido en Telegram desaparece solo de aquí
     datos = _lotes_de(catalogo, nombre)
-    if datos is None:
+    if not todas:
+        partes.append("<p>No hay proyectos activos.</p>")
+    elif datos is None:
         partes.append("<p>Sin datos de los lotes: el servicio capataz-lanzador no está respondiendo.</p>")
     else:
         partes.append(_aviso(datos.get("aviso", "")))
@@ -334,7 +343,9 @@ class Servidor(ThreadingHTTPServer):
         try:
             todas, actuales = fichas(self.fichas), ajustes.leer()
             equipos.publicar(todas, actuales, self.pizarras)
-            for ficha in equipos.modelo_de(todas, actuales)["proyectos"]:
+            for ficha, proyecto in equipos.modelo_de(todas, actuales)["proyectos"].items():
+                if "archivado" in proyecto:
+                    continue
                 # el equipo del primer worker del proyecto, con los revisores que lo ven
                 primero = equipos.workers_de(todas, actuales, ficha)[0]["nombre"]
                 usada, _maquina, lote = equipos.para_lote(todas, actuales, ficha, primero)
@@ -391,20 +402,22 @@ class _Peticion(BaseHTTPRequestHandler):
         if url.path == "/tema":
             tema = consulta.get("t", ["auto"])[0]
             vuelta = consulta.get("v", [""])[0]
-            if not (vuelta in ("/workers", "/revisores", "/modelos") or vuelta.startswith(("/?ficha=", "/lotes?ficha="))) or not vuelta.isprintable():
+            if not (vuelta in ("/workers", "/revisores", "/modelos", "/archivados") or vuelta.startswith(("/?ficha=", "/lotes?ficha="))) or not vuelta.isprintable():
                 vuelta = "/"
             return self._enviar(303, cabeceras={"Location": quote(vuelta, safe="/?=%.-_"), "Set-Cookie":
                                 f"tema={tema if tema in TEMAS else 'auto'}; SameSite=Lax; Path=/; Max-Age=31536000"})
-        if url.path not in ("/", "/workers", "/revisores", "/modelos", "/lotes", "/confirmar"):
+        if url.path not in ("/", "/workers", "/revisores", "/modelos", "/lotes", "/confirmar", "/archivados"):
             return self._enviar(404, b"No encontrado")
         sesion, tema = self._sesion(), self._tema()
         if not sesion:
             return self._enviar(200, pagina_entrada(tema=tema))
-        aviso = "Guardado. Vale desde el siguiente lote." if consulta.get("ok") else ""
+        aviso = AVISOS.get(consulta.get("ok", [""])[0], "")
         try:
             todas, actuales = fichas(self.server.fichas), ajustes.leer()
             if url.path in ("/lotes", "/confirmar"):
-                cuerpo = self._lotes(url.path, {k: v[0] for k, v in consulta.items()}, todas, sesion[1], tema)
+                from . import equipos  # aquí: equipos usa este módulo
+                visibles = {n: d for n, d in todas.items() if not equipos.archivado(todas, actuales, n)}
+                cuerpo = self._lotes(url.path, {k: v[0] for k, v in consulta.items()}, visibles, sesion[1], tema)
             else:
                 cuerpo = self._pagina(url.path, consulta.get("ficha", [""])[0], todas, actuales, sesion[1], aviso, tema)
         except (OSError, ValueError) as e:
@@ -434,6 +447,8 @@ class _Peticion(BaseHTTPRequestHandler):
             return self._lanzar(formulario)
         if self.path == "/examinar":
             return self._examinar(formulario, sesion[1])
+        if self.path == "/archivados":
+            return self._archivar(formulario, sesion[1])
         if self.path not in ("/guardar", "/workers", "/revisores"):
             return self._enviar(404, b"No encontrado")
         self._guardar(formulario, sesion[1])
@@ -452,6 +467,8 @@ class _Peticion(BaseHTTPRequestHandler):
             return web_equipos.pagina_workers(todas, actuales, token, self._catalogo(), aviso, tema, enviado)
         if ruta == "/revisores":
             return web_equipos.pagina_revisores(todas, actuales, token, self._catalogo(), aviso, tema, enviado)
+        if ruta == "/archivados":
+            return web_equipos.pagina_archivados(todas, actuales, token, aviso, tema)
         return web_equipos.pagina_proyecto(todas, actuales, ficha, token, aviso, tema)
 
     def _lotes(self, ruta: str, consulta: dict, todas: dict, token: str, tema: str) -> bytes:
@@ -535,6 +552,41 @@ class _Peticion(BaseHTTPRequestHandler):
         self.server.sesiones[cookie] = (time.time() + SESION_S, secrets.token_urlsafe(32))
         self._enviar(303, cabeceras={"Location": "/", "Set-Cookie":
                                      f"sesion={cookie}; HttpOnly; SameSite=Strict; Path=/; Max-Age={SESION_S}"})
+
+    def _archivar(self, formulario: dict, token: str):
+        """Archiva o reactiva un proyecto. Con un lote en marcha no se archiva: quedaría corriendo sin verse."""
+        from . import equipos, lanzador, web_equipos  # aquí: usan este módulo
+        nombre, tema = formulario.get("archivar", ""), self._tema()
+        with self.server.cerrojo:
+            try:
+                todas, actuales = fichas(self.server.fichas), ajustes.leer()
+                if nombre:
+                    nuevos = web_equipos.archivar(actuales, todas, nombre, time.strftime("%Y-%m-%d"))
+                    suyas = [d["proyecto"] for n, d in todas.items() if equipos.principal_de(todas, n) == nombre]
+                    vivo = lanzador.en_marcha(self.server.casa, suyas)
+                    if vivo:
+                        raise ValueError(f"{vivo}. Espera a que termine o detenlo en «Lotes»")
+                    if lanzador.en_curso(self.server.casa):
+                        raise ValueError("hay una solicitud de lotes en marcha. Prueba otra vez en unos segundos")
+                else:
+                    nuevos = web_equipos.reactivar(actuales, todas, formulario)
+                problema = web_equipos.comprobar(self.server.fichas, nuevos)
+                if problema:
+                    raise ValueError(problema)
+                ajustes.guardar(nuevos)
+            except (OSError, ValueError) as e:
+                aviso = f"No se {'archivó' if nombre else 'reactivó'}: {e}"
+                try:
+                    cuerpo = self._pagina("/" if nombre else "/archivados", nombre, fichas(self.server.fichas),
+                                          ajustes.leer(), token, aviso, tema)
+                except (OSError, ValueError):
+                    cuerpo = _documento(_aviso(aviso), tema)
+                return self._enviar(400, cuerpo)
+            aviso = self.server.actualizar_equipos()
+        if aviso:
+            return self._enviar(200, self._pagina("/archivados", "", todas, nuevos, token, "Guardado." + aviso, tema))
+        self._enviar(303, cabeceras={"Location": "/archivados?ok=archivado" if nombre else
+                                     f"/?ficha={quote(formulario['reactivar'])}&ok=reactivado"})
 
     def _guardar(self, formulario: dict, token: str):
         from . import web_equipos  # aquí: web_equipos usa este módulo

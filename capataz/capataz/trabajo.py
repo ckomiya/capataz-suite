@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
 from . import repo as git
+from .pruebas import HOJA
 
 IGNORAR_DIRS = {".git", "__pycache__", ".pytest_cache", ".venv", "venv", ".mypy_cache", ".ruff_cache", ".opencode"}
 IGNORAR_EXT = (".pyc", ".pyo")
@@ -114,7 +115,7 @@ def abrir_permisos(carpeta: Path) -> None:
 
 def _ignorado(partes: tuple[str, ...]) -> bool:
     return any(p in IGNORAR_DIRS for p in partes[:-1]) or partes[-1].endswith(IGNORAR_EXT) or \
-        (partes[-1] in IGNORAR_DIRS)
+        partes[-1] in IGNORAR_DIRS or partes == (HOJA,)
 
 
 def _huellas(raiz: Path, rechazos: list[str] | None = None) -> dict[str, str]:

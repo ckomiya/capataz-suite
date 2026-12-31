@@ -33,6 +33,22 @@ def test_encierra_sin_red_ni_entorno_y_solo_carpetas_de_trabajo():
         assert not a.carpeta_valida(mala) or mala == "/srv/trabajo-worker"
 
 
+def test_elige_el_lenguaje_y_sin_nombrarlo_es_pytest(tmp_path):
+    a = _cargar()
+    a.LENGUAJES = str(tmp_path)
+    assert a.elegir(["-q"]) == (a.VENV, [f"{a.VENV}/bin/python", "-B", "-m", "pytest", "-q"])
+    programa = tmp_path / "node-26" / "bin" / "node"
+    programa.parent.mkdir(parents=True)
+    programa.write_text("")
+    programa.chmod(0o755)
+    assert a.elegir(["--lenguaje", "node-26", "node", "--test"]) == (str(tmp_path / "node-26"), [str(programa), "--test"])
+    orden = a.encierro("/tmp/copia", str(tmp_path / "node-26"))
+    assert a.VENV not in orden and orden.count("--bind") == 1
+    for malos in (["node-26"], ["../x", "node"], ["node-26", "../../sh"], ["node-26", "npm"], ["java-21", "java"], []):
+        with pytest.raises(ValueError):
+            a.elegir(["--lenguaje", *malos])
+
+
 def test_la_compuerta_corre_las_pruebas_por_el_aislador(tmp_path, monkeypatch):
     llamadas = []
 

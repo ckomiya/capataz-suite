@@ -125,7 +125,7 @@ def copia_temporal(repo: Path, ref: str):
 
 
 # --- subir a GitHub (paso 6d) ---------------------------------------------------------------------------------
-RAMAS_SUBIBLES = re.compile(r"^(lote-[A-Za-z0-9._-]+|capataz/pizarra(-[a-z0-9]+)?)$")
+RAMAS_SUBIBLES = re.compile(r"^(lote-[A-Za-z0-9._-]+|capataz/pizarra(-[a-z0-9]+)?|capataz/inicio)$")
 ARCHIVOS_PIZARRA = ("estado.json", "registro.jsonl", "plan.md", "informe.md")
 
 
@@ -164,11 +164,11 @@ def _existe(repo: Path, rama: str) -> bool:
 def subir(repo: Path, rama: str, remoto: str, clave_ssh: Path | None = None, principal: str = "main") -> str:
     """Sube una rama local a `remoto` con una orden explícita y sin forzar. Devuelve el commit subido.
 
-    Solo `lote-<id>` y `capataz/pizarra`; nunca la rama principal. Si el remoto tiene algo que esta rama no
+    Solo `lote-<id>`, `capataz/pizarra` y `capataz/inicio` (alta de un proyecto); nunca la rama principal. Si el remoto tiene algo que esta rama no
     tiene, GitHub lo rechaza (no se usa --force). La clave SSH se pasa por ruta; su contenido no se lee ni se imprime.
     """
     if rama == principal or not RAMAS_SUBIBLES.match(rama):
-        raise ErrorGit(f"el capataz no sube la rama «{rama}» (solo lote-<id> y capataz/pizarra, nunca {principal})")
+        raise ErrorGit(f"el capataz no sube la rama «{rama}» (solo lote-<id>, capataz/pizarra y capataz/inicio, nunca {principal})")
     if not remoto or remoto.startswith("-") or any(c.isspace() for c in remoto):
         raise ErrorGit("la dirección del remoto no es válida")
     commit = resolver(repo, f"refs/heads/{rama}")

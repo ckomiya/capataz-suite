@@ -67,7 +67,8 @@ def leer_veredicto(texto: str):
     return "escalar", "el revisor no terminó con una línea de veredicto"
 
 
-def construir_pedido(secciones: dict[str, str], diff: str, salida_pruebas: str, informe_compuerta: str) -> str:
+def construir_pedido(secciones: dict[str, str], diff: str, salida_pruebas: str, informe_compuerta: str,
+                     con: str = "pytest") -> str:
     def sec(nombre):
         return secciones.get(nombre, "(no indicado)") or "(no indicado)"
     salida = salida_pruebas.strip()[-MAX_SALIDA:] or "(sin salida)"
@@ -77,7 +78,7 @@ def construir_pedido(secciones: dict[str, str], diff: str, salida_pruebas: str, 
         "## Criterios de aceptación\n" + sec("Criterios de aceptación"),
         "## Fuera de alcance\n" + sec("Fuera de alcance"),
         "## Informe de la compuerta (reglas automáticas, ya pasaron)\n" + informe_compuerta,
-        "## Salida real de pytest sobre el cambio\n```\n" + salida + "\n```",
+        f"## Salida real de {con} sobre el cambio\n```\n" + salida + "\n```",
         "## Diff completo del cambio\n```diff\n" + diff + "\n```",
     ])
 
@@ -85,19 +86,19 @@ def construir_pedido(secciones: dict[str, str], diff: str, salida_pruebas: str, 
 def revisar(cliente: ClienteOpenCode, modelo: str, repo: Path, base: str, cabeza: str, tarea_ruta: Path,
             python: str | None = None, tiempo_pruebas: int = 600, limites: Limites | None = None,
             frases_cupo: list[str] | None = None, intentos: int = 3,
-            usuario_pruebas: str | None = None, al_revisar=None) -> Revision:
-    """`al_revisar()` se llama cuando la compuerta ya aprobó y el trabajo pasa al revisor."""
+            usuario_pruebas: str | None = None, al_revisar=None, pruebas=None) -> Revision:
+    """`al_revisar()` se llama cuando la compuerta ya aprobó y el trabajo pasa al revisor. `pruebas`: ver pruebas.py."""
     tarea = leer_tarea(tarea_ruta)
-    v = _compuerta.evaluar(repo, base, cabeza, tarea, python, tiempo_pruebas, usuario_pruebas)
+    v = _compuerta.evaluar(repo, base, cabeza, tarea, python, tiempo_pruebas, usuario_pruebas, pruebas)
     informe = _compuerta.informe(v)
     rev = _juzgar(cliente, modelo, repo, base, cabeza, tarea_ruta, v, informe, limites, frases_cupo, intentos,
-                  al_revisar)
+                  al_revisar, "las pruebas" if pruebas else "pytest")
     rev.en_caja = v.en_caja
     return rev
 
 
 def _juzgar(cliente, modelo, repo, base, cabeza, tarea_ruta, v, informe, limites, frases_cupo, intentos,
-            al_revisar) -> Revision:
+            al_revisar, con) -> Revision:
     """Lo que viene después de la compuerta."""
     if v.resultado != "aprobado":
         return Revision("rechazo_compuerta" if v.resultado == "rechazo" else "fallo_pruebas",
@@ -106,7 +107,7 @@ def _juzgar(cliente, modelo, repo, base, cabeza, tarea_ruta, v, informe, limites
     if len(diff) > MAX_DIFF:
         return Revision("escalar", f"el diff tiene {len(diff)} caracteres (máximo {MAX_DIFF}): no se puede revisar entero",
                         informe)
-    pedido = construir_pedido(leer_secciones(tarea_ruta), diff, v.salida_pruebas, informe)
+    pedido = construir_pedido(leer_secciones(tarea_ruta), diff, v.salida_pruebas, informe, con)
     # El modelo gratuito se queda colgado a veces (visto en la Pi: sesiones paradas a mitad de una respuesta).
     # Una sesión colgada se cancela (abort) y se pide de nuevo en una sesión nueva; el resto de fallos no se repite.
     if al_revisar:

@@ -23,10 +23,18 @@ test('PERLA no descarga nada de ZAFIRO ni de la demostración', () => {
 });
 test('PERLA no contiene direcciones, rutas ni la API privada', () => {
   for (const f of descargados())
-    assert.doesNotMatch(leer(f), /https?:|\/api\/|ts\.net|\b\d{1,3}(\.\d{1,3}){3}\b|\/home\/|\/srv\/|\bssh\b|token|localhost|\bPi\b|tailscale|innerHTML|\beval\b/i, f);
+    assert.doesNotMatch(leer(f), /https?:|\/api\/|ts\.net|\b\d{1,3}(\.\d{1,3}){3}\b|\/home\/|\/srv\/|\bssh\b|token|localhost|\bPi\b|tailscale|zafiro|innerHTML|\beval\b/i, f);
 });
 
 test('a internet sube exactamente lo que descarga PERLA', () => {
   const permitidos = leer('.assetsignore').split('\n').filter(l => l.startsWith('!/') && !l.endsWith('/')).map(l => l.slice(2));
   assert.deepEqual(permitidos.sort(), descargados().sort());
+});
+
+test('los archivos fijos no pasan por el Worker y llevan sus cabeceras', () => {
+  assert.doesNotMatch(leer('wrangler.jsonc'), /run_worker_first/);
+  assert.match(leer('_redirects'), /^\/ \/perla 200$/m);
+  const h = leer('_headers');
+  assert.match(h, /^\/\*\n  Content-Security-Policy: default-src 'none'; script-src 'self'; .*frame-ancestors 'self' https:/m);
+  assert.match(h, /^  X-Content-Type-Options: nosniff$/m);
 });

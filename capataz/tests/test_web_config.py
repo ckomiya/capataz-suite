@@ -249,3 +249,61 @@ def test_dice_si_claude_code_esta_disponible(claude, texto):
     assert suyo.endswith(texto)
     viejo = web_equipos.opciones(todas(), {**catalogo, "hora": 0}, "worker")
     assert next(t for c, (_m, t, _marca) in viejo.items() if "|claude|" in c).endswith("sin datos")
+
+
+def test_archivar_saca_el_proyecto_de_las_pantallas_y_reactivar_lo_devuelve_igual(web):
+    t = token(web)
+    valido(pr({f"excluir:{modelo()['revisores'][0]['id']}": "1"}))
+    antes = modelo()["proyectos"][BASE]
+    assert "Archivados (" not in web("/")[1]
+    assert web("/archivados", {"token": t, "archivar": BASE})[0] == 303
+    for ruta in ("/", "/lotes", f"/?ficha={BASE}", f"/lotes?ficha={BASE}"):
+        codigo, html = web(ruta)
+        assert codigo == 200 and "tienda-demo" not in html
+    assert "Archivados (1)" in web("/")[1]
+    assert "tienda-demo" in web("/archivados")[1]
+    monitor = json.loads((web.pizarras / "equipos.json").read_text(encoding="utf-8"))
+    assert "tienda-demo" not in [p["proyecto"] for p in monitor["proyectos"]]
+    with pytest.raises(ValueError, match="archivado"):
+        equipos.para_lote(todas(), ajustes.leer(), BASE, "BRUNO")
+    ident = modelo()["workers"][0]["id"]   # guardar otra cosa no lo desarchiva
+    assert web("/workers", {"token": t, f"nombre:{ident}": "LINCE"})[0] == 303
+    assert "archivado" in modelo()["proyectos"][BASE]
+    assert web("/archivados", {"token": t, "reactivar": BASE})[0] == 303
+    assert modelo()["proyectos"][BASE] == antes
+    assert "tienda-demo" in web("/")[1]
+
+
+def test_no_se_archiva_con_un_lote_en_marcha(web, tmp_path):
+    web.servidor.casa = tmp_path
+    t = token(web)
+    clon = Path(todas()[BASE]["proyecto"]["clon"]).name
+    vivo = tmp_path / "trabajo-pendiente.json"
+    vivo.write_text(json.dumps({"args": ["x/L-007", "--repo", f"/x/{clon}"]}), encoding="utf-8")
+    codigo, html = web("/archivados", {"token": t, "archivar": BASE})
+    assert codigo == 400 and "L-007 está corriendo" in html and "archivado" not in modelo()["proyectos"][BASE]
+    vivo.rename(tmp_path / "trabajo-pendiente.json.parado")   # detenido: sí se puede
+    assert web("/archivados", {"token": t, "archivar": BASE})[0] == 303
+
+
+def test_reactivar_sin_workers_pide_elegir_uno(web):
+    t = token(web)
+    nuevos = valido(web_equipos.archivar(ajustes.leer(), todas(), BASE, "2026-12-30"))
+    nuevos["equipos"]["proyectos"][BASE]["workers"] = []
+    valido(nuevos)
+    assert web("/archivados", {"token": t, "reactivar": BASE})[0] == 400
+    html = web("/archivados")[1]
+    assert f"nuevo_worker:{BASE}" in html and "30 dic 2026" in html
+    ident = modelo()["workers"][0]["id"]
+    assert web("/archivados", {"token": t, "reactivar": BASE, f"nuevo_worker:{BASE}": ident})[0] == 303
+    assert modelo()["proyectos"][BASE]["workers"] == [ident]
+
+
+def test_archivar_exige_token_y_un_proyecto_que_exista_y_se_pueden_archivar_todos(web):
+    t = token(web)
+    assert web("/archivados", {"token": "otro", "archivar": BASE})[0] == 403
+    assert web("/archivados", {"token": t, "archivar": "../x.toml"})[0] == 400
+    for ficha in modelo()["proyectos"]:
+        assert web("/archivados", {"token": t, "archivar": ficha})[0] == 303
+    assert "Todos los proyectos están archivados" in web("/")[1]
+    assert "No hay proyectos activos" in web("/lotes")[1]

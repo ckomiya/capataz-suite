@@ -4,11 +4,10 @@ import worker from '../worker/index.js';
 
 const CLAVE = 'c'.repeat(40);
 function entorno(extra) {
-  const kv = new Map(), pedidos = [];
+  const kv = new Map();
   return {
-    kv, pedidos, CLAVE_ENVIO: CLAVE, INCRUSTAR: 'https://ejemplo.test',
+    kv, CLAVE_ENVIO: CLAVE,
     ESTADO: { get: async k => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); } },
-    ASSETS: { fetch: async p => { pedidos.push(new URL(p.url).pathname); return new Response('pagina'); } },
     ...extra,
   };
 }
@@ -52,12 +51,13 @@ test('rechaza lo grande, lo que no es un resumen y otros métodos', async () => 
 
 test('sin ningún resumen todavía responde 404', async () => assert.equal((await pedir(entorno(), '/estado.json')).status, 404));
 
-test('la raíz entrega PERLA y toda respuesta lleva las cabeceras de seguridad', async () => {
+test('lo que no es el resumen responde 404, y toda respuesta lleva las cabeceras de seguridad', async () => {
   const env = entorno();
-  for (const ruta of ['/', '/estilos.css', '/estado.json']) {
-    const h = (await pedir(env, ruta)).headers;
-    assert.match(h.get('Content-Security-Policy'), /default-src 'none'.*frame-ancestors 'self' https:\/\/ejemplo\.test$/);
-    assert.equal(h.get('X-Content-Type-Options'), 'nosniff');
+  await enviar(env, bueno);
+  for (const [ruta, codigo] of [['/estado.json', 200], ['/no-existe', 404], ['/estado', 405]]) {
+    const r = await pedir(env, ruta);
+    assert.equal(r.status, codigo);
+    assert.equal(r.headers.get('Content-Security-Policy'), "default-src 'none'; frame-ancestors 'none'");
+    assert.equal(r.headers.get('X-Content-Type-Options'), 'nosniff');
   }
-  assert.deepEqual(env.pedidos, ['/perla', '/estilos.css']);
 });

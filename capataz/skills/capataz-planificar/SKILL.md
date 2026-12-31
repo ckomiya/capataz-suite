@@ -30,11 +30,14 @@ No modifiques nada dentro del capataz. Si no puedes conseguirlo, dilo y para: el
 
 ## 2. Elige la ficha y el número de lote
 
-- Las fichas están en la carpeta de la variable `CAPATAZ_FICHAS`; si no, en `<capataz>/fichas/`; si no existe, en
+- Si el proyecto tiene `orquesta/proyecto.toml`, esa es la ficha y las reglas son `<capataz>/ejemplos/pi/reglas.toml`.
+- Si no, las fichas están en la carpeta de la variable `CAPATAZ_FICHAS`; si no, en `<capataz>/fichas/`; si no existe, en
   `<capataz>/ejemplos/pi/`. Usa la `ficha*.toml` cuyo `remoto` es el repositorio de este proyecto
   (`git remote get-url origin`). Las reglas son el `reglas.toml` de esa carpeta o, si falta, el de
-  `<capataz>/ejemplos/pi/`. Si ninguna ficha coincide, dilo y para. Si coinciden varias, usa la de nombre más corto, salvo
-  que la persona nombre la máquina: entonces, la que tiene workers en ella.
+  `<capataz>/ejemplos/pi/`. Si coinciden varias, usa la de nombre más corto, salvo que la persona nombre la máquina:
+  entonces, la que tiene workers en ella.
+- Si ninguna coincide, para y di que falta añadir el proyecto en la máquina del capataz:
+  `sudo sh /home/capataz/capataz/scripts/pi/alta_proyecto.sh`.
 - Haz `git fetch origin`. El número es el siguiente al mayor `L-NNN` que haya en `lotes/` de la rama principal o en las
   ramas remotas `paquete-L-*` y `lote-L-*`, con tres cifras. Trabaja sobre la rama principal actualizada.
 

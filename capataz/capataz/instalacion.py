@@ -4,6 +4,7 @@
     python3 -m capataz.instalacion ficha EJEMPLO NOMBRE DIRECCION RAMA archivo|telegram      escribe la ficha en la salida
     python3 -m capataz.instalacion datos FICHA              nombre, remoto, rama, copia, llave y canal, uno por línea
     python3 -m capataz.instalacion opencode DESTINO         descarga el programa y lo deja en DESTINO
+    python3 -m capataz.instalacion node DESTINO             lo mismo con Node
     python3 -m capataz.instalacion github                   las llaves públicas de GitHub, para known_hosts
 
 Nunca recibe ni muestra claves.
@@ -30,6 +31,12 @@ HUELLAS = {
     "linux-x64-baseline": "514i1cj8ZGcgQKXg3EqAe2YVV5ID7EK3u6LuIqsSPhpVnWDwWjiJejYzhOWHbRMYpfbVbt6DHabs9BUbwHn7zg==",
     "linux-arm64": "WnlZe6BgxKMeauniWrfiKNSq2tkz4FGwAdsBMeN5WPwsxURVu6Qm2eQuv1SvmJYGEmNKxyVfX3m1worvcP+c9Q==",
 }
+NODE = "26.15.1"
+# sha256 de cada .tar.xz, de https://nodejs.org/dist/v26.15.1/SHASUMS256.txt. Al cambiar de versión se cambian las dos.
+HUELLAS_NODE = {
+    "linux-x64": "382e7f8a496c242fcfa2063d23d7904cb5b0629a6cb059e26548f047511e41ae",
+    "linux-arm64": "47740c479c839dec174bfffccda8207540211c4d33031759fa168472f2fa6420",
+}
 CANALES = ("archivo", "telegram")
 
 
@@ -50,15 +57,15 @@ def revisar(nombre: str, direccion: str, rama: str) -> tuple[str, str, str]:
     return nombre, f"git@github.com:{m[1]}/{m[2]}.git", rama
 
 
-def crear_ficha(ejemplo: str, nombre: str, direccion: str, rama: str, canal: str) -> str:
-    """La ficha de ejemplo con los datos del proyecto. Falla si el ejemplo cambió de forma, en vez de escribir algo a medias."""
+def crear_ficha(ejemplo: str, nombre: str, direccion: str, rama: str, canal: str | None) -> str:
+    """La ficha de ejemplo con los datos del proyecto (sin `canal`, con sus mismos avisos). Falla si el ejemplo cambió de forma, en vez de escribir algo a medias."""
     nombre, remoto, rama = revisar(nombre, direccion, rama)
-    if canal not in CANALES:
+    if canal is not None and canal not in CANALES:
         raise ErrorInstalacion(f"canal de avisos desconocido: {canal}")
     base = nombre.replace("-", "_")
     nuevos = {"nombre": nombre, "remoto": remoto, "rama_principal": rama, "clon": f"~/{nombre}-lote",
               "clave_ssh_archivo": f"~/.ssh/{base}_escritura"}
-    partes = re.split(r"(?m)^(?=\[)", ejemplo)
+    partes = [p for p in re.split(r"(?m)^(?=\[)", ejemplo) if not p.startswith("[pruebas]")]   # el lenguaje es de cada proyecto
     lugar = [i for i, p in enumerate(partes) if p.startswith("[proyecto]")]
     avisos = [i for i, p in enumerate(partes) if p.startswith("[avisos]")]
     if len(lugar) != 1 or len(avisos) != 1:
@@ -72,7 +79,7 @@ def crear_ficha(ejemplo: str, nombre: str, direccion: str, rama: str, canal: str
                              'chat_id_archivo = "~/.config/capataz/telegram_chat_id"   # solo ese chat manda\n')
     texto = "".join(partes)
     escrita = tomllib.loads(texto)
-    if any(escrita["proyecto"].get(k) != v for k, v in nuevos.items()) or escrita["avisos"]["canal"] != canal:
+    if any(escrita["proyecto"].get(k) != v for k, v in nuevos.items()) or canal not in (None, escrita["avisos"]["canal"]):
         raise ErrorInstalacion("la ficha no quedó como se esperaba")
     return texto
 
@@ -119,6 +126,22 @@ def bajar_opencode(destino: Path, cual: str | None = None, abrir=urllib.request.
     destino.chmod(0o755)
 
 
+def bajar_node(destino: Path, cual: str | None = None, abrir=urllib.request.urlopen, huellas=None) -> None:
+    """Escribe el programa `node` en `destino` solo si la huella del paquete es la esperada. npm no se instala."""
+    cual = (cual or plataforma()).removesuffix("-baseline")
+    nombre = f"node-v{NODE}-{cual}"
+    try:
+        with abrir(f"https://nodejs.org/dist/v{NODE}/{nombre}.tar.xz", timeout=300) as r:
+            paquete = r.read()
+    except OSError as e:
+        raise ErrorInstalacion(f"no pude descargar Node {NODE} ({e})") from e
+    if hashlib.sha256(paquete).hexdigest() != (huellas or HUELLAS_NODE)[cual]:
+        raise ErrorInstalacion("la descarga de Node no coincide con la huella esperada: no la instalo")
+    with tarfile.open(fileobj=io.BytesIO(paquete), mode="r:xz") as t:
+        destino.write_bytes(t.extractfile(f"{nombre}/bin/node").read())
+    destino.chmod(0o755)
+
+
 def llaves_github(abrir=urllib.request.urlopen) -> list[str]:
     try:
         with abrir("https://api.github.com/meta", timeout=30) as r:
@@ -142,10 +165,14 @@ def main(argumentos: list[str]) -> int:
                 print("\n".join(datos(Path(ficha))))
             case ["opencode", destino]:
                 bajar_opencode(Path(destino))
+            case ["node", destino]:
+                bajar_node(Path(destino))
             case ["github"]:
                 print("\n".join(llaves_github()))
             case ["version"]:
                 print(OPENCODE)
+            case ["version-node"]:
+                print(NODE)
             case _:
                 print(__doc__)
                 return 2

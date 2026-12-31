@@ -1,16 +1,19 @@
 #!/usr/bin/python3
-"""Corre pytest encerrado con bwrap: sin red, sin variables de entorno, sin ver otros procesos y con solo la carpeta
-actual y Python. Lo instala alta_aislado.sh en /usr/local/bin, de root. Lo usan el capataz y el worker:
+"""Corre las pruebas encerradas con bwrap: sin red, sin variables de entorno, sin ver otros procesos y con solo la carpeta
+actual y el lenguaje. Lo instala alta_aislado.sh en /usr/local/bin, de root. Lo usan el capataz y el worker:
     capataz-aislado [argumentos de pytest]
+    capataz-aislado --lenguaje node-26 node [argumentos]     con lo instalado en /srv/lenguajes/node-26
 Sale con 97 si no puede encerrar (nunca corre las pruebas sin encierro).
 """
 import os
+import re
 import resource
 import subprocess
 import sys
 
 BWRAP = "/usr/bin/bwrap"
 VENV = "/srv/venv-worker"
+LENGUAJES = "/srv/lenguajes"
 # Solo se encierra una carpeta de trabajo: la del worker o las copias temporales del capataz.
 PERMITIDAS = ("/srv/trabajo-worker", "/tmp", "/var/tmp")
 NO_SE_PUDO = 97
@@ -22,7 +25,8 @@ def carpeta_valida(carpeta: str) -> bool:
     return real == PERMITIDAS[0] or any(real.startswith(p + "/") for p in PERMITIDAS)
 
 
-def encierro(carpeta: str) -> list:
+def encierro(carpeta: str, lenguaje: str = VENV) -> list:
+    """`lenguaje`: la carpeta de solo lectura con sus programas en bin/."""
     orden = [BWRAP, "--unshare-all", "--die-with-parent", "--new-session", "--clearenv", "--ro-bind", "/usr", "/usr"]
     for d in ("/bin", "/sbin", "/lib", "/lib64"):  # en Debian son enlaces a /usr
         if os.path.islink(d):
@@ -31,9 +35,9 @@ def encierro(carpeta: str) -> list:
             orden += ["--ro-bind", d, d]
     for f in ("/etc/ld.so.cache", "/etc/alternatives", "/etc/localtime", "/etc/passwd", "/etc/group"):
         orden += ["--ro-bind-try", f, f]
-    orden += ["--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp", "--ro-bind", VENV, VENV,
+    orden += ["--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp", "--ro-bind", lenguaje, lenguaje,
               "--bind", carpeta, carpeta, "--chdir", carpeta]
-    for nombre, valor in (("HOME", "/tmp"), ("PATH", VENV + "/bin:/usr/bin:/bin"), ("LANG", "C.UTF-8"),
+    for nombre, valor in (("HOME", "/tmp"), ("PATH", lenguaje + "/bin:/usr/bin:/bin"), ("LANG", "C.UTF-8"),
                           ("USER", "worker"), ("LOGNAME", "worker"), ("PYTHONDONTWRITEBYTECODE", "1")):
         orden += ["--setenv", nombre, valor]
     return orden
@@ -48,12 +52,31 @@ def limitar() -> None:
         resource.setrlimit(que, (valor, valor))
 
 
+def elegir(argumentos: list) -> tuple:
+    """(carpeta del lenguaje, orden que se corre dentro). ValueError si no se entiende o no está instalado."""
+    if argumentos[:1] != ["--lenguaje"]:
+        return VENV, [VENV + "/bin/python", "-B", "-m", "pytest", *argumentos]
+    if len(argumentos) < 3 or not re.fullmatch(r"[a-z0-9]+(-[a-z0-9.]+)?", argumentos[1]) \
+            or not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", argumentos[2]):
+        raise ValueError("uso: capataz-aislado --lenguaje NOMBRE PROGRAMA [argumentos]")
+    lenguaje = f"{LENGUAJES}/{argumentos[1]}"
+    programa = f"{lenguaje}/bin/{argumentos[2]}"
+    if not os.access(programa, os.X_OK):
+        raise ValueError(f"no está instalado {programa}")
+    return lenguaje, [programa, *argumentos[3:]]
+
+
 def main(argumentos: list) -> int:
     carpeta = os.path.realpath(os.getcwd())
     if not carpeta_valida(carpeta):
         print("capataz-aislado: solo corre dentro de una carpeta de trabajo", file=sys.stderr)
         return NO_SE_PUDO
-    orden = encierro(carpeta)
+    try:
+        lenguaje, programa = elegir(argumentos)
+    except ValueError as e:
+        print(f"capataz-aislado: {e}", file=sys.stderr)
+        return NO_SE_PUDO
+    orden = encierro(carpeta, lenguaje)
     try:
         # Antes de correr nada del proyecto: comprobar que el encierro funciona.
         ok = subprocess.run([*orden, "--", "/usr/bin/true"], capture_output=True, timeout=30).returncode == 0
@@ -64,7 +87,7 @@ def main(argumentos: list) -> int:
         return NO_SE_PUDO
     limitar()
     sys.stdout.flush()
-    os.execv(BWRAP, [*orden, "--", VENV + "/bin/python", "-B", "-m", "pytest", *argumentos])
+    os.execv(BWRAP, [*orden, "--", *programa])
 
 
 if __name__ == "__main__":

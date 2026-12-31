@@ -17,8 +17,10 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
+from . import pruebas as _pruebas
 from . import repo as git
 from .paquete import Tarea
+from .pruebas import Pruebas
 
 NOMBRES = {
     1: "No se borra ningún archivo de pruebas",
@@ -124,18 +126,21 @@ class ErrorAislamiento(Exception):
     """No se pudo encerrar las pruebas: el lote se detiene, nunca se corren sin encierro."""
 
 
-def _correr(cmd: list[str], carpeta: Path, tiempo: int, usuario: str | None = None):
-    """Corre pytest con entorno limpio y carpeta de inicio temporal. Devuelve (código, salida) o (None, motivo).
+def _correr(cmd: list[str], carpeta: Path, tiempo: int, usuario: str | None = None,
+            aislada: list[str] | None = None):
+    """Corre las pruebas con entorno limpio y carpeta de inicio temporal. Devuelve (código, salida) o (None, motivo).
 
     Con `usuario`, las pruebas corren como ese usuario del sistema (sin llaves) mediante `sudo -n -u`, y encerradas
-    por `capataz-aislado` (que usa su propio intérprete, el de /srv/venv-worker).
+    por `capataz-aislado` (que usa su propio intérprete, el de /srv/venv-worker). `aislada`: sus argumentos si no es
+    pytest.
     """
     with tempfile.TemporaryDirectory(prefix="capataz-home-") as casa:
         entorno = git._entorno_limpio({"HOME": casa, "USERPROFILE": casa, "PYTHONDONTWRITEBYTECODE": "1",
                                        "PYTHONPATH": ""})
         if usuario:
             _abrir_para_otro_usuario(carpeta)
-            cmd = ["sudo", "-n", "-u", usuario, "--", AISLADOR, *cmd[cmd.index("pytest") + 1:]]
+            cmd = ["sudo", "-n", "-u", usuario, "--", AISLADOR,
+                   *(cmd[cmd.index("pytest") + 1:] if aislada is None else aislada)]
         try:
             proc = subprocess.Popen(cmd, cwd=carpeta, env=entorno, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                     start_new_session=True)
@@ -168,28 +173,48 @@ def _cola(salida: str, n: int = 6) -> str:
     return " | ".join(x.strip() for x in salida.strip().splitlines()[-n:] if x.strip())
 
 
+def anotar(v: Veredicto, numero: int, fallas: list[str], aviso: bool = False, omitida: str = "") -> None:
+    if omitida:
+        v.reglas.append(ReglaResultado(numero, "omitida", omitida))
+    elif fallas:
+        v.reglas.append(ReglaResultado(numero, "aviso" if aviso else "falla", "; ".join(fallas)))
+    else:
+        v.reglas.append(ReglaResultado(numero, "ok"))
+
+
+def fallas_de_conteo(antes: int, ahora: int, tarea: Tarea) -> list[str]:
+    if ahora < antes:
+        return [f"bajan de {antes} a {ahora}"]
+    if ahora - antes < tarea.pruebas_nuevas_minimas:
+        return [f"suben {ahora - antes} y se pedían al menos {tarea.pruebas_nuevas_minimas}"]
+    return []
+
+
+def regla_archivos(v: Veredicto, cambios: list[tuple[str, str]], tarea: Tarea) -> None:
+    if tarea.archivos:
+        fuera = [r for e, r in cambios if r not in tarea.archivos and not r.startswith("orquesta/")]
+        anotar(v, 8, [f"fuera de la lista: {r}" for r in fuera], aviso=True)
+    else:
+        anotar(v, 8, [], omitida="la tarea no trae lista de archivos")
+
+
 def evaluar(repo: Path, base: str, cabeza: str, tarea: Tarea | None = None, python: str | None = None,
-            tiempo: int = 600, usuario: str | None = None) -> Veredicto:
+            tiempo: int = 600, usuario: str | None = None, pruebas: Pruebas | None = None) -> Veredicto:
+    """`pruebas`: la sección [pruebas] de la ficha, si el proyecto no usa pytest."""
     tarea = tarea or Tarea()
+    if pruebas:
+        return _pruebas.evaluar(repo, git.resolver(repo, base), git.resolver(repo, cabeza), tarea, pruebas, tiempo, usuario)
     py = python or sys.executable
     base_c, cabeza_c = git.resolver(repo, base), git.resolver(repo, cabeza)
     cambios = git.archivos_cambiados(repo, base_c, cabeza_c)
     v = Veredicto()
 
-    def anotar(numero, fallas, aviso=False, omitida=""):
-        if omitida:
-            v.reglas.append(ReglaResultado(numero, "omitida", omitida))
-        elif fallas:
-            v.reglas.append(ReglaResultado(numero, "aviso" if aviso else "falla", "; ".join(fallas)))
-        else:
-            v.reglas.append(ReglaResultado(numero, "ok"))
-
-    pruebas = [(e, r) for e, r in cambios if es_archivo_de_pruebas(r)]
+    de_pruebas = [(e, r) for e, r in cambios if es_archivo_de_pruebas(r)]
     # 1
-    anotar(1, [f"borrado {r}" for e, r in pruebas if e == "D"])
+    anotar(v, 1, [f"borrado {r}" for e, r in de_pruebas if e == "D"])
     # 2 y 3: comparar las pruebas de cada archivo de pruebas modificado o borrado
     desaparecen, cambian = [], []
-    for e, ruta in pruebas:
+    for e, ruta in de_pruebas:
         if e == "A":
             continue
         antes = pruebas_de(git.leer_archivo(repo, base_c, ruta) or "")
@@ -204,12 +229,12 @@ def evaluar(repo: Path, base: str, cabeza: str, tarea: Tarea | None = None, pyth
                 desaparecen.append(f"{ruta}::{nombre}")
             elif despues[nombre] != huella and not _autorizada(ruta, nombre, tarea):
                 cambian.append(f"{ruta}::{nombre}")
-    anotar(2, [f"desaparece {x}" for x in desaparecen])
-    anotar(3, [f"cambia {x}" if "::" in x else x for x in cambian])
+    anotar(v, 2, [f"desaparece {x}" for x in desaparecen])
+    anotar(v, 3, [f"cambia {x}" if "::" in x else x for x in cambian])
     # 4
     saltos = [f"{r}: {l.strip()[:60]}" for r, l in git.lineas_agregadas(repo, base_c, cabeza_c)
               if r.endswith(".py") and RE_SALTOS.search(l)]
-    anotar(4, saltos)
+    anotar(v, 4, saltos)
     # 5
     protegidas = []
     for e, ruta in cambios:
@@ -223,33 +248,24 @@ def evaluar(repo: Path, base: str, cabeza: str, tarea: Tarea | None = None, pyth
                 textos = (git.leer_archivo(repo, base_c, ruta) or "", git.leer_archivo(repo, cabeza_c, ruta) or "")
                 if any(SECCION_PYTEST.search(x) for x in textos):
                     protegidas.append(ruta)
-    anotar(5, [f"toca {r}" for r in protegidas])
+    anotar(v, 5, [f"toca {r}" for r in protegidas])
     # 6 y 7: ejecutan pytest en copias temporales
     cmd = [py, "-B", "-m", "pytest", "-p", "no:cacheprovider"]
     with git.copia_temporal(repo, base_c) as c_base, git.copia_temporal(repo, cabeza_c) as c_cabeza:
         cod_b, sal_b = _correr(cmd + ["--collect-only", "-q"], c_base, tiempo, usuario)
         cod_c, sal_c = _correr(cmd + ["--collect-only", "-q"], c_cabeza, tiempo, usuario)
         if cod_b is None or cod_c is None or cod_b not in (0, 5) or cod_c not in (0, 5):
-            anotar(6, ["no se pudo contar las pruebas: " + _cola((sal_c if cod_c != 0 else sal_b))])
+            anotar(v, 6, ["no se pudo contar las pruebas: " + _cola((sal_c if cod_c != 0 else sal_b))])
         else:
             n_b, n_c = _cuenta_pruebas(sal_b), _cuenta_pruebas(sal_c)
-            fallas = []
-            if n_c < n_b:
-                fallas.append(f"bajan de {n_b} a {n_c}")
-            elif n_c - n_b < tarea.pruebas_nuevas_minimas:
-                fallas.append(f"suben {n_c - n_b} y se pedían al menos {tarea.pruebas_nuevas_minimas}")
-            anotar(6, fallas)
+            anotar(v, 6, fallas_de_conteo(n_b, n_c, tarea))
         cod, salida = _correr(cmd + ["-q"], c_cabeza, tiempo, usuario)
         v.salida_pruebas = salida if cod is not None else ""
         v.en_caja = bool(usuario) and cod is not None
-        anotar(7, [] if cod == 0 else [f"pytest terminó con código {cod}: " + _cola(salida)] if cod is not None
+        anotar(v, 7, [] if cod == 0 else [f"pytest terminó con código {cod}: " + _cola(salida)] if cod is not None
                else [salida])
     # 8
-    if tarea.archivos:
-        fuera = [r for e, r in cambios if r not in tarea.archivos and not r.startswith("orquesta/")]
-        anotar(8, [f"fuera de la lista: {r}" for r in fuera], aviso=True)
-    else:
-        anotar(8, [], omitida="la tarea no trae lista de archivos")
+    regla_archivos(v, cambios, tarea)
     return v
 
 

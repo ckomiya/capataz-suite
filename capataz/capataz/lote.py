@@ -135,6 +135,7 @@ class Config:
     modelos_revisor: list[str]       # el primero manda; los demás son respaldo ante un cuelgue
     respaldo_worker: list[str] = field(default_factory=list)  # modelos del worker si el actual queda mudo
     python: str | None = None
+    pruebas: Pruebas | None = None   # cómo se prueba un proyecto que no usa pytest (sección [pruebas] de la ficha)
     base: str = "HEAD"
     fallos_para_escalar: int = 2
     frases_cupo: list[str] = field(default_factory=list)
@@ -180,11 +181,17 @@ def _instrucciones(repo: Path, base: str) -> str:
 
 
 def prompt_worker(texto_lote: str, tarea: TareaLote, intento: int, motivo_anterior: str,
-                  probar: str = "python -m pytest -q", instrucciones: str = "") -> str:
+                  probar: str = "python -m pytest -q", instrucciones: str = "", pruebas: Pruebas | None = None) -> str:
+    if pruebas:
+        fijos = ", ".join(f"`{x}`" for x in pruebas.protegidos)
+        reglas = (f"no borres ni cambies los archivos de pruebas que ya existen ({', '.join(pruebas.archivos)}), salvo los que "
+                  "la tarea nombre en «Pruebas existentes que puede cambiar»; las pruebas nuevas van en archivos nuevos; no "
+                  "saltes pruebas (skip, todo); no toques " + (fijos + ", " if fijos else "") + "`orquesta/`")
+    else:
+        reglas = "no borres ni debilites pruebas existentes; no uses skip ni xfail; no cambies la configuración de pytest"
     partes = [
         "Eres el worker de un capataz. Trabaja SOLO en la carpeta actual e implementa la tarea de abajo.",
-        "Reglas: no borres ni debilites pruebas existentes; no uses skip ni xfail; no cambies la configuración de "
-        f"pytest ni archivos opencode.json; no uses git. Antes de terminar corre `{probar}`. "
+        f"Reglas: {reglas} ni archivos opencode.json; no uses git. Antes de terminar corre `{probar}`. "
         "Al terminar responde con un resumen corto de lo que cambiaste.",
         "Contexto del lote:\n" + texto_lote.strip(),
     ]
@@ -632,8 +639,11 @@ class Lote:
                     enviados = ag.transporte.enviar(carpeta) if ag.transporte else None
                     # En esta máquina y con usuario de pruebas, el único comando permitido es el aislado.
                     aislado = bool(c.usuario_pruebas) and ag.transporte is None
-                    pedido = prompt_worker(self.texto, tarea, intento, motivo_prev,
-                                           **({"probar": "capataz-aislado -q"} if aislado else {}),
+                    if c.pruebas:
+                        probar = {"probar": c.pruebas.para_worker(aislado), "pruebas": c.pruebas}
+                    else:
+                        probar = {"probar": "capataz-aislado -q"} if aislado else {}
+                    pedido = prompt_worker(self.texto, tarea, intento, motivo_prev, **probar,
                                            instrucciones=_instrucciones(c.repo, base))
                     with self._observar(ag.cliente, "worker", tarea.id, ag.nombre, carpeta):
                         r = ag.cliente.correr_tarea(pedido, modelo,
@@ -766,6 +776,7 @@ class Lote:
                             rev = c.revisar(ag.cliente, modelo, c.repo, base, sha, tarea.ruta, c.python, c.tiempo_pruebas,
                                             c.limites_revisor, c.frases_cupo, intentos=1 if hay_otro else 3,
                                             usuario_pruebas=c.usuario_pruebas,
+                                            **({"pruebas": c.pruebas} if c.pruebas else {}),
                                             al_revisar=lambda modelo=modelo, ag=ag: self.p.anotar(
                                                 "revisor_lanzado", tarea=tarea.id, modelo=modelo, agente=ag.nombre))
                     rev.tokens = tokens = sumar_tokens(tokens, rev.tokens)

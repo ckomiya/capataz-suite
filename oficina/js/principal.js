@@ -4,7 +4,7 @@ import { horaLocal } from './hora.js';
 import { crearPerla } from './perla.js';
 
 const elegido = { situacion: 'trabajo', hora: 'actual' };
-const HORAS = { dia: 10.5, noche: 23.5 };
+const HORAS = { amanecer: 5.9, dia: 10.5, atardecer: 18.5, noche: 23.5 };
 
 function ahora() {
   const ms = Date.now(), h = HORAS[elegido.hora];

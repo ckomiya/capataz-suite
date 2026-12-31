@@ -6,7 +6,7 @@ import tomllib
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import ajustes
+from . import ajustes, pruebas
 from .comun import Resultado, buscar_claves, revisar_tabla
 
 S = ("str", True, None, None)  # atajo: texto obligatorio
@@ -25,6 +25,10 @@ ESQ_PROYECTO = {
     "clon": ("str", False, None, None),               # copia del proyecto que usa el capataz
     "clave_ssh_archivo": ("str", False, None, None),  # la ruta de la llave de ese repositorio, nunca la llave
 }
+# La versión corta que va dentro de cada proyecto (la escribe capataz/proyecto.py): solo sirve para planificar.
+PROYECTO_CORTO = "orquesta/proyecto.toml"
+ESQ_PROYECTO_CORTO = {k: ESQ_PROYECTO[k] for k in ("nombre", "etapa", "criticidad", "prioridad", "cuota_max_lote",
+                                                   "rama_principal")}
 ESQ_MAQUINA = {
     "nombre": S,
     "sistema": ("str", True, ("linux", "windows", "macos"), None),
@@ -170,8 +174,16 @@ def validar_ficha(ruta: Path, con_ajustes: dict | None = None) -> Resultado:
         return res
     n = ruta.name
     buscar_claves(datos, n, res)
+    if n == Path(PROYECTO_CORTO).name:
+        for k in datos:
+            if k not in ("proyecto", "pruebas"):
+                res.error(n, f"sección desconocida «{k}»")
+        revisar_tabla(datos.get("proyecto"), ESQ_PROYECTO_CORTO, f"{n} [proyecto]", res)
+        if "pruebas" in datos:
+            pruebas.validar(datos["pruebas"], f"{n} [pruebas]", res, corto=True)
+        return res
 
-    permitidas = {"proyecto", "maquina", "agente", "modelo", "avisos", "lider"}
+    permitidas = {"proyecto", "maquina", "agente", "modelo", "avisos", "lider", "pruebas"}
     for k in datos:
         if k not in permitidas:
             res.error(n, f"sección desconocida «{k}»")
@@ -181,6 +193,9 @@ def validar_ficha(ruta: Path, con_ajustes: dict | None = None) -> Resultado:
         res.error(n, "falta [proyecto]")
     else:
         revisar_tabla(proyecto, ESQ_PROYECTO, f"{n} [proyecto]", res)
+
+    if "pruebas" in datos:   # sin ella, pytest
+        pruebas.validar(datos["pruebas"], f"{n} [pruebas]", res)
 
     maquinas = _secciones(datos, "maquina", 1, res, n)
     agentes = _secciones(datos, "agente", 1, res, n)

@@ -121,7 +121,14 @@ def modelo_de(fichas: dict[str, dict], actuales: dict) -> dict:
         proyectos[ficha] = {"nombre": str(fichas[ficha]["proyecto"].get("nombre")),
                             "workers": [i for i in suyo.get("workers") or [] if i in ids_w],
                             "excluidos": [i for i in suyo.get("excluidos") or [] if i in ids_r]}
+        if suyo.get("archivado"):   # la fecha en que se archivó
+            proyectos[ficha]["archivado"] = str(suyo["archivado"])
     return {"workers": workers, "revisores": revisores, "proyectos": proyectos}
+
+
+def archivado(fichas: dict[str, dict], actuales: dict, ficha: str) -> bool:
+    """¿Está archivado el proyecto de `ficha`? Vale para todas las fichas de su repositorio."""
+    return "archivado" in modelo_de(fichas, actuales)["proyectos"].get(principal_de(fichas, ficha), {})
 
 
 def workers_de(fichas: dict[str, dict], actuales: dict, ficha: str) -> list[dict]:
@@ -169,6 +176,8 @@ def _asignar(datos: dict, rol: str, pedidos: list[dict], propios: dict, usados: 
 
 def para_lote(fichas: dict[str, dict], actuales: dict, ficha: str, worker: str) -> tuple[str, str, dict]:
     """(ficha, máquina, ajustes) con que se lanza un lote del proyecto de `ficha` usando ese worker."""
+    if archivado(fichas, actuales, ficha):
+        raise ValueError("el proyecto está archivado: reactívalo en la web de configuración")
     elegido = next((w for w in workers_de(fichas, actuales, ficha) if w["nombre"] == worker), None)
     if elegido is None:
         raise ValueError(f"el proyecto no tiene un worker que se llame «{worker}»")
@@ -212,7 +221,7 @@ def para_monitor(modelo: dict) -> dict:
                           for r in modelo["revisores"]],
             "proyectos": [{"proyecto": p["nombre"], "workers": [workers[i] for i in p["workers"]],
                            "excluidos": [revisores[i] for i in p["excluidos"]]}
-                          for p in modelo["proyectos"].values()]}
+                          for p in modelo["proyectos"].values() if "archivado" not in p]}
 
 
 def publicar(fichas: dict[str, dict], actuales: dict, destino: Path) -> Path:
@@ -235,7 +244,8 @@ def texto(modelo: dict, nombre_maquina=str) -> str:
     res += [f"  {r['nombre']}: {donde(r)}" for r in modelo["revisores"]]
     res.append("PROYECTOS")
     for p in modelo["proyectos"].values():
-        res.append(f"  {p['nombre']}: " + ", ".join(workers[i] for i in p["workers"]))
+        res.append(f"  {p['nombre']}: " + ", ".join(workers[i] for i in p["workers"])
+                   + (f"  (archivado el {p['archivado']})" if "archivado" in p else ""))
         if p["excluidos"]:
             res.append("    no lo ven: " + ", ".join(revisores[i] for i in p["excluidos"]))
     return "\n".join(res)

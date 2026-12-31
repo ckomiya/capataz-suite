@@ -2,11 +2,12 @@
 import { ALTO, ANCHO, DESCANSOS, ESCRITORIOS, LIBRERO, VENTANAS, anchoMesa, asiento, cama } from './plano.js';
 import { conversa, enSuLugar, trabaja } from './agentes.js';
 import { REPARTO } from './reparto.js';
-import { TINTA, claro, lienzo, oscuro, pincel } from './pincel.js';
+import { TINTA, claro, lienzo, mezcla, oscuro, pincel } from './pincel.js';
 import { personaje } from './personajes.js';
 import * as M from './muebles.js';
 
 const IDS = Object.keys(ESCRITORIOS);
+const LUZ_ENCENDIDA = 0.35;                  // parte de la oscuridad de la noche que se nota con la luz prendida
 const TONO_MESA = id => id === 'capataz' ? '#59637c' : id === 'analista' ? '#4f6a5a' : id[0] === 'r' ? '#7d5a86' : '#9c6238';
 const TONO_SILLA = id => id === 'capataz' ? '#d9a21b' : id === 'analista' ? '#3f8f86' : id[0] === 'r' ? '#8a5fc4' : '#c2453b';
 
@@ -31,25 +32,36 @@ function pintarFondo(q) {
   q(222, 186, 178, 14, '#e9dcc4'); q(222, 196, 178, 6, '#a8704a'); q(222, 186, 178, 2, '#6b4a38'); q(222, 186, 4, 52, '#6b4a38');
 }
 
-function pintarCielo(x, t, luz, noche) {
-  const q = pincel(x), alto = 42;
+/** El color del sol bajo: crece hasta la mitad del cambio y luego lo tapa la noche. */
+const ocaso = oscuridad => 1 - Math.abs(oscuridad * 2 - 1);
+
+/** oscuridad va de 0 (día) a 1 (noche); en medio pasa por el naranja del amanecer o del atardecer. */
+function pintarCielo(x, t, oscuridad, manana) {
+  const q = pincel(x), alto = 42, noche = Math.max(0, oscuridad * 2 - 1), calido = Math.min(1, oscuridad * 2);
   x.save(); x.beginPath(); for (const v of VENTANAS) x.rect(...v); x.clip();
   const franja = cs => cs.forEach((c, i) => q(0, i * alto / 3, ANCHO, alto / 3 + 1, c));
   franja(['#4fb0ee', '#7cc8f4', '#b4e2f8']);
+  if (calido > 0) {
+    x.globalAlpha = calido; franja(['#6a5aa8', '#e8798a', '#ffb765']);
+    // el sol baja por la derecha al atardecer y sube por la izquierda al amanecer
+    x.fillStyle = '#ffe9a0'; x.beginPath(); x.arc(manana ? 32 : 368, 14 + oscuridad * 32, 6, 0, 7); x.fill();
+    x.globalAlpha = 1;
+  }
   for (let i = 0; i < 8; i++) {
     const u = (i * 67 + t * 2) % (ANCHO + 30) - 24, v = 10 + (i * 13) % 14;
-    q(u, v + 2, 18, 4, '#fff'); q(u + 4, v, 9, 3, '#fff');
+    const c = mezcla('#ffffff', '#ffc4b0', calido); q(u, v + 2, 18, 4, c); q(u + 4, v, 9, 3, c);
   }
   if (noche > 0) {
     x.globalAlpha = noche; franja(['#0b1038', '#141b52', '#1f2a6b']);
+    x.globalAlpha = Math.max(0, noche * 2 - 1); // las estrellas y la luna, con el cielo ya casi oscuro
     for (let i = 0; i < 80; i++) if ((i + Math.floor(t * 1.5)) % 7) q((i * 73) % ANCHO, 8 + (i * 41) % 24, 1, 1, '#fff6c8');
     x.fillStyle = '#fff2b0'; x.beginPath(); x.arc(272, 18, 7, 0, 7); x.fill();
     x.fillStyle = '#0f1546'; x.beginPath(); x.arc(276, 16, 6, 0, 7); x.fill();
     x.globalAlpha = 1;
   }
   for (let i = 0; i < ANCHO; i += 6) {
-    const z = 5 + (i * 7) % 11 * 0.5; q(i, 40 - z, 6, z, noche > 0.5 ? '#2a2f63' : '#79a889');
-    if (noche > 0.5 && i % 4 === 0) q(i + 2, 42 - z, 1, 1, '#ffd76a');
+    const z = 5 + (i * 7) % 11 * 0.5; q(i, 40 - z, 6, z, mezcla('#79a889', '#2a2f63', oscuridad));
+    if (oscuridad > 0.6 && i % 4 === 0) q(i + 2, 42 - z, 1, 1, '#ffd76a');
   }
   x.restore();
   for (const [a, b, w, h] of VENTANAS) {
@@ -105,7 +117,7 @@ export function crearPintor(destino) {
   const fondo = lienzo(ANCHO, ALTO), chico = lienzo(ANCHO, ALTO), sombra = lienzo(ANCHO, ALTO);
   pintarFondo(pincel(fondo.getContext('2d')));
   const x = chico.getContext('2d'), q = pincel(x), y = sombra.getContext('2d');
-  let noche = null;
+  let oscuridad = null, penumbra = null;
 
   function oscurecer(fuerza, presentes) {
     y.globalCompositeOperation = 'source-over'; y.clearRect(0, 0, ANCHO, ALTO);
@@ -126,12 +138,14 @@ export function crearPintor(destino) {
   }
 
   /** etiquetas: [{id, texto}] o vacío. resaltado: {id, titulo, lineas} del personaje señalado. senal: false apaga la oficina. */
-  return function pintar(oficina, { t, dt = 0, etiquetas = [], resaltado = null, senal = true }) {
-    const meta = oficina.noche ? 1 : 0;
-    noche = noche === null || dt === 0 ? meta : noche + Math.sign(meta - noche) * Math.min(Math.abs(meta - noche), dt / 1.5);
+  return function pintar(oficina, { t, dt = 0, etiquetas = [], resaltado = null, senal = true, cielo }) {
+    const hacia = (v, meta) => v === null || dt === 0 ? meta : v + Math.sign(meta - v) * Math.min(Math.abs(meta - v), dt / 1.5);
+    oscuridad = hacia(oscuridad, cielo.oscuro);
+    // mientras estén despiertos, la luz de la sala sigue encendida
+    penumbra = hacia(penumbra, cielo.oscuro * (oficina.noche ? 1 : LUZ_ENCENDIDA));
     const presentes = senal ? oficina.agentes.filter(a => a.presente) : [];
     const porId = Object.fromEntries(presentes.map(a => [a.id, a]));
-    x.drawImage(fondo, 0, 0); pintarCielo(x, t, 1, noche);
+    x.drawImage(fondo, 0, 0); pintarCielo(x, t, oscuridad, cielo.manana);
     // cada cosa con la altura de su base: lo de más abajo tapa a lo de más arriba
     const cosas = [
       ...IDS.flatMap(id => {
@@ -146,7 +160,8 @@ export function crearPintor(destino) {
       ...presentes.map(a => [a.y, () => pintarAgente(x, a, t)]),
     ];
     cosas.sort((a, b) => a[0] - b[0]).forEach(c => c[1]());
-    if (noche > 0 || !senal) oscurecer(senal ? noche : 1.25, presentes);
+    if (penumbra > 0 || !senal) oscurecer(senal ? penumbra : 1.25, presentes);
+    if (senal && ocaso(oscuridad) > 0) { x.fillStyle = `rgba(255,130,60,${0.12 * ocaso(oscuridad)})`; x.fillRect(0, 42, ANCHO, ALTO - 42); }
     IDS.forEach((id, n) => {
       const a = porId[id], [u, v] = ESCRITORIOS[id];
       M.pantalla(q, u + anchoMesa(id) / 2 - 8, v - 4, t, n, a && trabaja(a) ? a.meta.hace : null);

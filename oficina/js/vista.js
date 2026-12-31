@@ -1,5 +1,6 @@
-// Une el lienzo, la animación y el globo del personaje señalado. La usan PERLA y ZAFIRO.
+// Une el lienzo, la animación y el globo del personaje señalado. La usan todas las páginas.
 import { agenteEn, aplicar, avanzar, conversa, crearOficina } from './agentes.js';
+import { cieloDe, esNoche } from './hora.js';
 import { ALTO, ANCHO } from './plano.js';
 import { crearPintor } from './pintor.js';
 
@@ -7,11 +8,11 @@ import { crearPintor } from './pintor.js';
 export function crearVista(lienzo, { etiquetas, globo, alAnimar = () => {} }) {
   const pintar = crearPintor(lienzo), oficina = crearOficina();
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let senal = false, puntero = null, fijado = null, antes = null, ultimo = 0;
+  let senal = false, puntero = null, fijado = null, antes = null, ultimo = 0, cielo = cieloDe(Date.now());
 
   function dibujar(t = 1, dt = 0) {
     const id = puntero ? agenteEn(oficina, ...puntero) : fijado;
-    pintar(oficina, { t, dt, etiquetas: senal ? etiquetas() : [], resaltado: id && { id, ...globo(id) }, senal });
+    pintar(oficina, { t, dt, etiquetas: senal ? etiquetas() : [], resaltado: id && { id, ...globo(id) }, senal, cielo });
   }
   const siQuieto = () => { if (quieto) dibujar(); };
 
@@ -43,8 +44,9 @@ export function crearVista(lienzo, { etiquetas, globo, alAnimar = () => {} }) {
 
   return {
     empezar() { medir(); new ResizeObserver(medir).observe(lienzo); if (!quieto) requestAnimationFrame(cuadro); },
-    poner(estados, noche, haySenal, saltar = false) {
-      senal = haySenal; aplicar(oficina, senal ? estados : {}, noche, saltar || quieto); siQuieto();
+    /** ms: el momento que se muestra; de él salen el cielo y la hora de dormir. */
+    poner(estados, ms, haySenal, saltar = false) {
+      senal = haySenal; cielo = cieloDe(ms); aplicar(oficina, senal ? estados : {}, esNoche(ms), saltar || quieto); siQuieto();
     },
     /** Actividad de quien está libre: café, libro, durmiendo… */
     actividad(id) {

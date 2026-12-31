@@ -2,7 +2,11 @@
 
 **English** · [Español](README.es.md)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25689608.svg)](https://doi.org/10.5281/zenodo.25689608)
+
 A team of AI agents that codes in batches, run by a program that uses no AI. You make the request and approve the result; the *capataz* (Spanish for "foreman") hands out the tasks, tests them, sends them to review and keeps you posted.
+
+**Want to use it?** Follow the step-by-step guide, in Spanish: [De cero a tu primer lote](docs/inicio.md).
 
 <img src="docs/imagenes/en/oficina.png" alt="Pixel-art office where each agent is a character: two are coding, one is reviewing, the foreman is coordinating and the rest are on a break" width="760">
 
@@ -106,11 +110,11 @@ You need:
 
 - A Raspberry Pi or another machine with 64-bit Linux, systemd and Python 3.11 or newer, powered on while the batch runs.
 - Claude Code, for planning.
-- A Python project with pytest, on GitHub, with its main branch protected.
+- A Python project with pytest, or a JavaScript one with Node and no npm packages, on GitHub, with its main branch protected.
 - Optional: Kilo, for more backups.
 - Optional: a Telegram bot for notifications, and Tailscale to see the monitor from elsewhere.
 
-In Spanish: [how to use it](docs/uso.md), [how to publish the office](docs/oficina.md) and [what the capataz writes and the monitor reads](monitor/docs/pizarra.md).
+In Spanish: [your first batch, step by step](docs/inicio.md), [how to use it](docs/uso.md), [how to publish the office](docs/oficina.md) and [what the capataz writes and the monitor reads](monitor/docs/pizarra.md).
 
 ## Models and responsibility
 
@@ -123,12 +127,15 @@ The capataz comes with no models and no accounts. **You choose the providers, an
 
 ## Limits
 
-- It only works for Python projects with pytest.
+- It works for Python projects with pytest. It also runs [JavaScript tests with Node](docs/inicio.md#otros-lenguajes), without npm packages: so far that has been tested with one small batch.
+- Tests run with no network and no browser, so nobody checks how a page looks.
 - The reviewer is also a model and can be wrong. The final review is yours.
 - It is experimental and comes with no support and no warranty.
 
 ## License and author
 
 Made by Christian Komiya, with help from Claude Code. [MIT License](LICENSE).
+
+To cite it, use [CITATION.cff](CITATION.cff) or its DOI on Zenodo: [10.5281/zenodo.25689608](https://doi.org/10.5281/zenodo.25689608).
 
 Development happens elsewhere and each finished version is published here, so pull requests and issues are not accepted. Changes are listed in [CHANGELOG.md](CHANGELOG.md), in Spanish.

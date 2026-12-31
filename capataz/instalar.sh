@@ -199,12 +199,6 @@ echo "Programa en $PROGRAMA"
 paso "4/8 Claves"
 [ -s "$CONFIG/opencode_clave" ] || python3 -c 'import secrets; print(secrets.token_urlsafe(32))' | guardar opencode_clave
 leer_ficha || alto "la ficha $FICHA tiene errores"
-[ -s "$LLAVE" ] || como ssh-keygen -q -t ed25519 -N "" -C "capataz-$NOMBRE" -f "$LLAVE" </dev/null
-chmod 600 "$LLAVE"   # ssh se niega a usarla con otros permisos
-if ! como ssh-keygen -F github.com >/dev/null 2>&1; then
-    HUESPED="$(ayuda github)" || alto "sin esas llaves no puedo reconocer a GitHub"
-    printf '%s\n' "$HUESPED" | como sh -c 'umask 077; cat >> "$HOME/.ssh/known_hosts"'
-fi
 echo "Claves internas listas (no se muestran)."
 if [ ! -s "$CONFIG/web_clave" ]; then
     echo "Elige la contraseña del configurador (8 caracteres o más)."
@@ -247,21 +241,14 @@ sh "$AQUI/scripts/pi/alta_config.sh" </dev/null
 
 # --- 8. acceso al proyecto ---------------------------------------------------------------------------------
 paso "8/8 Acceso a tu proyecto"
-traer() { [ -d "$CLON/.git" ] || git_proyecto clone --quiet --branch "$RAMA" "$REMOTO" "$CLON" 2>/dev/null; }
 PENDIENTE=""
-if ! traer; then
-    PAGINA="$(printf '%s' "$REMOTO" | sed -n 's#^git@github.com:\(.*\)\.git$#https://github.com/\1/settings/keys/new#p')"
-    echo "Pega esta llave pública en ${PAGINA:-tu repositorio} y marca «Allow write access»:"
-    echo
-    cat "$LLAVE.pub"
-    echo
-    printf 'Cuando la hayas guardado, pulsa Enter (o escribe «luego»): '
-    IFS= read -r respuesta || respuesta=luego
-    echo
-    if [ "$respuesta" = luego ] || ! traer; then
-        PENDIENTE="El capataz todavía no puede leer tu proyecto. Pega la llave y corre esto otra vez."
-    fi
-fi
+SALIO=0
+FICHA="$FICHA" DESDE_INSTALADOR=1 sh "$PROGRAMA/scripts/pi/alta_proyecto.sh" || SALIO=$?
+case "$SALIO" in
+    0) ;;
+    3) PENDIENTE="Haz el paso de arriba y corre esto otra vez." ;;
+    *) alto "no pude preparar el acceso a $NOMBRE" ;;
+esac
 
 echo
 if [ -n "$PENDIENTE" ]; then

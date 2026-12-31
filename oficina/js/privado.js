@@ -1,6 +1,7 @@
 // Datos de ZAFIRO, la versión privada: la respuesta de /api/oficina del monitor. Aquí sí hay textos, así que esta página
 // solo se sirve dentro de la red privada. Los textos los escriben agentes: se ponen siempre como texto, nunca como HTML.
 import { textoHora } from './hora.js';
+import { DESFASE_HORAS } from './ajustes.js';
 import { ESTADOS, IDS } from './datos.js';
 import { REPARTO } from './reparto.js';
 import { fraseDe, programaDe } from './textos.js';
@@ -27,6 +28,7 @@ export function leerPrivado(dato) {
 export function duracion(desde, ahoraMs) {
   const m = Math.floor((ahoraMs - Date.parse(desde)) / 60000);
   if (!Number.isFinite(m) || m < 0) return null;
+  if (m >= 1440) return `${Math.floor(m / 1440)} d ${Math.floor((m % 1440) / 60)} h`;
   return m < 1 ? 'menos de 1 min' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
 }
 
@@ -41,12 +43,15 @@ export const nombreDe = a => a.nombre ?? REPARTO[a.id].nombre;
 /** Líneas de la ficha de un agente, solo con lo que se sabe. */
 export function lineasDe(a, hace, ahoraMs) {
   const union = partes => partes.filter(Boolean).join(' · ') || null;
-  const hora = a.reintento && !Number.isNaN(Date.parse(a.reintento)) ? textoHora(Date.parse(a.reintento)) : null;
+  const reintentoMs = a.reintento && !Number.isNaN(Date.parse(a.reintento)) ? Date.parse(a.reintento) : null;
+  const hora = reintentoMs !== null ? textoHora(reintentoMs) : null;
+  const dia = ms => Math.floor((ms + DESFASE_HORAS * 3600e3) / 86400e3);
+  const manana = reintentoMs !== null && dia(reintentoMs) === dia(ahoraMs) + 1;
   const tiempo = a.desde && duracion(a.desde, ahoraMs);
   return {
     hace: a.estado === 'libre' ? DESCANSO[hace] ?? 'Libre' : fraseDe(a.estado, a.proyecto) ?? 'Sin datos',
     tarea: union([a.lote, a.tarea, a.titulo]),
-    tiempo: union([tiempo && `Desde hace ${tiempo}`, hora && `reintenta a las ${hora}`]),
+    tiempo: union([tiempo && `Desde hace ${tiempo}`, hora && (manana ? `reintenta mañana a las ${hora}` : `reintenta a las ${hora}`)]),
     aviso: a.aviso,
     equipo: union([programa(a), a.modelo, a.maquina]),
   };

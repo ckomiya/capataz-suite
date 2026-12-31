@@ -456,3 +456,14 @@ def test_el_enlace_del_pr_sale_solo_si_la_rama_subio(mundo, sin_red, tmp_path):
         assert "/compare/main...lote-L-001?expand=1" in datos["L-001"]["pr"] and "Abrir el PR en GitHub" in html
     finally:
         servidor.server_close()
+
+
+def test_un_proyecto_archivado_no_lanza_ni_reanuda(mundo, sin_red):
+    from capataz import ajustes, web_config, web_equipos
+    fichas, casa, clon = mundo
+    ajustes.guardar(web_equipos.archivar(ajustes.leer(), web_config.fichas(fichas), "ficha.toml", "2026-12-30"))
+    correr = Falso()
+    assert "archivado" in cumplir(mundo, correr)
+    pendiente(casa, clon, "L-001", ".parado")
+    assert "archivado" in cumplir(mundo, correr, accion="reanudar")
+    assert correr.llamadas == [] and (casa / "trabajo-pendiente.json.parado").exists()
